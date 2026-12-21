@@ -2,6 +2,8 @@
 
 Work through these in order. Check off items as they're completed.
 
+_Last checked against the code: 2026-12-21._
+
 ---
 
 ## ✅ Done
@@ -12,60 +14,61 @@ Work through these in order. Check off items as they're completed.
 - [x] Basketball court grid pattern in hero
 - [x] "The League" section with all 10 player cards
 - [x] Quiz redesigned — stacked buttons, progress indicator, animated result
-- [x] Spin wheel built as real SVG pie chart
+- [x] Spin wheel built as real SVG pie chart, with all 10 players
 - [x] Hall of Champions restored and redesigned as season cards
 - [x] Wingmasters table properly styled
 - [x] Firebase debug banner removed
-- [x] Firebase SDK standardized to 10.12.4
 - [x] Mobile-responsive breakpoints throughout
-- [x] Corrected full league history 2014–2026 (13 seasons)
-- [x] players.json created with real name ↔ nickname mapping
+- [x] Light mode (default) with theme toggle persisted via localStorage
+- [x] Full league history 2014–2026 (13 seasons) in HISTORY array
+- [x] players.json with full real name ↔ nickname mapping
+- [x] "A-Train" display name fixed
+- [x] Player avatars added for all 10 players
+- [x] League Rules moved to rules.html
+- [x] Games hub (games.html), with quiz and wheel on their own pages
+- [x] Simplified global nav, Starting 5 Jollies added to Games
 - [x] PROJECT_BRIEF.md written
 
 ---
 
-## 🔥 Immediate (finish before pushing live)
+## 🔥 Immediate
 
-- [ ] Execute light mode — basketball court hardwood maple theme, NBA red
-      accent, toggle button in nav persisted via localStorage
-- [ ] Confirm images/players/ folder has correct files — Mr_Mitt.png,
-      PJV.png, A_Leikin.png, Mr_Mitt2.png
-- [ ] Fix "Atrain" → "A-Train" display name in PLAYERS array
-- [ ] Update HISTORY array with corrected 2014–2026 data and team names
-- [ ] Update players.json with full real name ↔ nickname mapping
-- [ ] Open site in browser — full visual QA on mobile and desktop
-- [ ] Commit all changes and push to GitHub
+- [ ] Full visual QA on mobile and desktop
 
 ---
 
-## 🎨 Design Polish (index.html)
+## 🎨 Design Polish
 
-- [ ] Update quiz questions to reference all 10 players
-- [ ] Player-specific hover colors on quiz answer buttons
-- [ ] Expand spin wheel from 3 players to all 10
+- [ ] quiz.html: update questions to cover all 10 players (only Dmac, Shmoo
+      and Mittsy are possible results today)
+- [ ] quiz.html: player-specific hover colors on answer buttons (all orange today)
 - [ ] Review and sign off on mobile layout on a real phone
 
 ---
 
-## 📄 Other Pages (after index.html is approved)
+## 📄 Other Pages
 
-- [ ] play.html — design critique, then apply new design system
+- [ ] play.html — finish the redesign (has the shared nav; page body still uses
+      the old blue palette). Design critique first
 - [ ] admin.html — apply new design system
-- [ ] starting5jollies.html — apply new design system, review content
+- [ ] starting5jollies.html — apply new design system (no light mode or shared
+      nav yet), review content
+- [ ] Standardize Firebase SDK on 10.12.4 (index.html is on it; play.html and
+      admin.html are on 12.3.0). Test Guess Who afterwards
 
 ---
 
 ## 📊 ESPN Data Integration
 
-- [ ] TIER 1: Get team names for early seasons (2014–2020) from Sam or
-      ESPN history and add to HISTORY array
+- [ ] TIER 1: Get missing team names from Sam or ESPN history and add to
+      HISTORY (champions 2016–2020, runners-up 2014–2020)
 - [ ] TIER 1: Update index.html to read player data from players.json
       instead of hardcoded PLAYERS array
 - [ ] TIER 2: Write Python fetch script (fetch_espn.py) using
       cwendt94/espn-api — outputs league-data.json with full season history
 - [ ] TIER 2: Update index.html to read HISTORY from league-data.json
 - [ ] TIER 2: Document how to get ESPN_S2 and SWID cookies and run the
-      fetch script (add to PROJECT_BRIEF.md)
+      fetch script (add to PROJECT_BRIEF.md). Never commit the cookie values
 - [ ] TIER 3: GitHub Action to auto-run fetch script and commit updated
       league-data.json on a schedule
 
@@ -74,11 +77,11 @@ Work through these in order. Check off items as they're completed.
 ## ✨ New Features (future)
 
 - [ ] Regular season winner per year (separate from playoff champion)
-- [ ] Team name at time of win shown on champion cards (already partially done)
 - [ ] Season-by-season team name history — tooltip or dedicated page
 - [ ] Current season standings / live leaderboard on homepage
 - [ ] Player profile pages — stats, titles, team name history, photo
-- [ ] Hall of Wingmasters — fill in real data (get from Sam/group)
+- [ ] Hall of Wingmasters — fill in real data (2026 row is still "?"; confirm
+      the earlier rows with the group)
 - [ ] Review Guess Who gameplay — improve flow if needed
 - [ ] Season recap / news section for trash talk and highlights
 
@@ -89,3 +92,5 @@ Work through these in order. Check off items as they're completed.
 - [ ] Finish setting up Claude Project in Cowork with PROJECT_BRIEF.md
 - [ ] Keep TODO.md and PROJECT_BRIEF.md updated each session
 - [ ] Confirm Nee and Streim are correctly mapped (ask Sam to verify)
+- [ ] Confirm who "Gunner" is (still listed in the Wingmasters table)
+- [ ] Update CLAUDE.md player table (avatar column is out of date)
