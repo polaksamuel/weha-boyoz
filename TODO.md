@@ -28,6 +28,7 @@ _Last checked against the code: 2026-12-21._
 - [x] Games hub (games.html), with quiz and wheel on their own pages
 - [x] Simplified global nav, Starting 5 Jollies added to Games
 - [x] PROJECT_BRIEF.md written
+- [x] Roc gets Toilet Bowl Champ + Ringless badges (cards can show several), and replaces Nee in Hall of Wingmasters 2026
 
 ---
 
