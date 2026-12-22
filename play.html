@@ -211,7 +211,7 @@
 
       <div class="mode">
         <h2>📅 Daily Challenge</h2>
-        <p class="muted">10 classmates a day, the same photos for everyone. Text your score to the group.</p>
+        <p class="muted"><span id="dailyCountText">5</span> classmates a day, the same photos for everyone. Text your score to the group.</p>
         <button id="dailyBtn" class="big">Easy: pick from 4 names</button>
         <button id="dailyHardBtn" class="big secondary" style="margin-top:8px">Hard: type the name</button>
         <p class="muted" style="margin:8px 0 0;font-size:.85rem">Easy and Hard use different photos, so you can play both.</p>
@@ -383,7 +383,10 @@ const db  = getFirestore(app);
 /* =============== Settings =============== */
 // The saved yearbook photos (answer + page + crop) live here. Sam's old setup made them.
 const BANK = ['rooms', 'game1', 'rounds'];
-const PHOTOS_PER_GAME = 10;
+const PHOTOS_PER_GAME = 10;     // friends game
+const DAILY_PHOTOS = 5;         // Daily Challenge
+const DAILY_SHORT_FROM = '2026-12-22'; // days before this had 10, so finished scores still read right
+const dailyCount = date => date < DAILY_SHORT_FROM ? 10 : DAILY_PHOTOS;
 const ROOM_LIMIT_MS = 15000;   // time to answer in a friends game (Easy)
 const ROOM_HARD_LIMIT_MS = 25000; // more time to type in Hard
 const REVEAL_MS = 5000;        // how long the answer shows before the next photo
@@ -668,6 +671,7 @@ function goHome(){
   $('whoName').textContent = playerName || '?';
   $('homeMsg').textContent = '';
   const today = todayET();
+  $('dailyCountText').textContent = dailyCount(today);
   const done = m => { const st = readDailyState(m); return st && st.date === today && st.done; };
   $('dailyBtn').textContent = done('easy') ? "Easy: see today's score" : 'Easy: pick from 4 names';
   $('dailyHardBtn').textContent = done('hard') ? "Hard: see today's score" : 'Hard: type the name';
@@ -682,13 +686,13 @@ $('codeInput').addEventListener('input', e => { e.target.value = e.target.value.
 $('loadingBackBtn').addEventListener('click', goHome);
 
 /* =====================================================================
-   DAILY CHALLENGE: same 10 photos for everyone each day, no timer.
+   DAILY CHALLENGE: same photos for everyone each day, no timer.
    Easy = pick from 4 names. Hard = type the name, with partial points.
    Easy and Hard use different photos so you can play both.
    ===================================================================== */
 const DAILY_MODES = {
-  easy: { store: 'gwDaily',     board: '',      max: PHOTOS_PER_GAME,     url: '?daily',      label: '' },
-  hard: { store: 'gwDailyHard', board: '-hard', max: PHOTOS_PER_GAME * 3, url: '?daily=hard', label: ' Hard' }
+  easy: { store: 'gwDaily',     board: '',      points: 1, url: '?daily',      label: '' },
+  hard: { store: 'gwDailyHard', board: '-hard', points: 3, url: '?daily=hard', label: ' Hard' }
 };
 function todayET(){
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -699,11 +703,12 @@ function readDailyState(mode){ try { return JSON.parse(localStorage.getItem(DAIL
 function saveDailyState(){ localStorage.setItem(DAILY_MODES[daily.mode].store, JSON.stringify(daily.st)); }
 function dailyScoresRef(date, mode){ return collection(db, 'rooms', 'daily-' + date.replace(/-/g, '') + DAILY_MODES[mode].board, 'scores'); }
 function dailyPhotos(bank, date, mode){
-  const easy = buildPhotos(bank, seededRandom('weha-daily-' + date), PHOTOS_PER_GAME);
+  const count = dailyCount(date);
+  const easy = buildPhotos(bank, seededRandom('weha-daily-' + date), count);
   if (mode === 'easy') return easy;
   const used = new Set(easy.map(p => nameKey(p.choices[p.correct])));
   const rest = bank.filter(r => !used.has(nameKey(r.answer)));
-  return buildPhotos(rest.length >= PHOTOS_PER_GAME * 2 ? rest : bank, seededRandom('weha-daily-hard-' + date), PHOTOS_PER_GAME);
+  return buildPhotos(rest.length >= count * 2 ? rest : bank, seededRandom('weha-daily-hard-' + date), count);
 }
 
 let daily = null;   // { mode, date, photos, st: { date, picks:[index or typed text], done, streak, posted } }
@@ -789,6 +794,7 @@ function dailyGrid(){
 function finishDaily(){
   const { date, photos, st, mode } = daily;
   const M = DAILY_MODES[mode];
+  const max = photos.length * M.points;
   const score = dailyScore();
   if (!st.done) {
     st.done = true;
@@ -799,12 +805,12 @@ function finishDaily(){
     saveDailyState();
   }
   if (!st.posted) {
-    setDoc(doc(dailyScoresRef(date, mode), playerId), { name: playerName, score, of: M.max, grid: dailyGrid().join(''), at: serverTimestamp() })
+    setDoc(doc(dailyScoresRef(date, mode), playerId), { name: playerName, score, of: max, grid: dailyGrid().join(''), at: serverTimestamp() })
       .then(() => { st.posted = true; saveDailyState(); })
       .catch(() => { $('dailyBoardMsg').textContent = "Your score didn't save to the group list. It's still on this phone."; });
   }
   $('dailyTitle').textContent = `Daily Challenge #${dayNumber(date)}${M.label}`;
-  $('dailyScore').textContent = `${score}/${M.max}`;
+  $('dailyScore').textContent = `${score}/${max}`;
   $('dailyGrid').innerHTML = dailyGrid().join('<br>');
   $('dailyStreak').textContent = st.streak > 1 ? `🔥 ${st.streak} days in a row` : '';
   $('shareMsg').textContent = '';
@@ -815,7 +821,7 @@ function finishDaily(){
     const list = []; qs.forEach(d => list.push({ id: d.id, ...d.data() }));
     list.sort((a, b) => (b.score || 0) - (a.score || 0) || tsMs(a.at) - tsMs(b.at));
     $('dailyBoard').innerHTML = list.length
-      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(p.name || 'Player')}<span class="mini">${escapeHtml(p.grid || '')}</span></span><strong>${p.score || 0}/${p.of || M.max}</strong></li>`).join('')
+      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(p.name || 'Player')}<span class="mini">${escapeHtml(p.grid || '')}</span></span><strong>${p.score || 0}/${p.of || max}</strong></li>`).join('')
       : '<li>No scores yet today.</li>';
   }, () => { $('dailyBoardMsg').textContent = "Couldn't load today's scores."; });
   setUrl(M.url);
@@ -823,7 +829,7 @@ function finishDaily(){
 }
 function dailyShareText(){
   const M = DAILY_MODES[daily.mode];
-  const lines = [`WeHa Guess Who #${dayNumber(daily.date)}${M.label}: ${dailyScore()}/${M.max}`, ...dailyGrid()];
+  const lines = [`WeHa Guess Who #${dayNumber(daily.date)}${M.label}: ${dailyScore()}/${daily.photos.length * M.points}`, ...dailyGrid()];
   if (daily.st.streak > 1) lines.push(`🔥 ${daily.st.streak} days in a row`);
   return lines.join('\n');
 }
