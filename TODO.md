@@ -29,12 +29,20 @@ _Last checked against the code: 2026-12-21._
 - [x] Simplified global nav, Starting 5 Jollies added to Games
 - [x] PROJECT_BRIEF.md written
 - [x] Roc gets Toilet Bowl Champ + Ringless badges (cards can show several), and replaces Nee in Hall of Wingmasters 2026
+- [x] Guess Who rebuilt in play.html: a room code game anyone can start
+      (no admin page needed) and a Daily Challenge with a shareable,
+      Wordle-style score. Uses the photos already saved in Firebase
 
 ---
 
 ## 🔥 Immediate
 
 - [ ] Full visual QA on mobile and desktop
+- [ ] Guess Who: test the room code game and Daily Challenge on the live
+      site with real phones. If starting a game fails, Sam needs to
+      allow writes to the `rooms` collection in Firebase (Firestore rules)
+- [ ] Guess Who: spot-check the saved photos. Some crops show yearbook
+      quotes or the page edge, and a few may show the printed name
 
 ---
 
@@ -54,8 +62,12 @@ _Last checked against the code: 2026-12-21._
 - [ ] admin.html — apply new design system
 - [ ] starting5jollies.html — apply new design system (no light mode or shared
       nav yet), review content
-- [ ] Standardize Firebase SDK on 10.12.4 (index.html is on it; play.html and
-      admin.html are on 12.3.0). Test Guess Who afterwards
+- [ ] Standardize Firebase SDK on 10.12.4 (index.html and play.html are on it;
+      admin.html is still on 12.3.0)
+- [ ] admin.html is no longer needed to run Guess Who. Decide with Sam
+      whether to delete it
+- [ ] games.html: update the Guess Who card blurb to mention the Daily
+      Challenge
 
 ---
 
@@ -83,7 +95,6 @@ _Last checked against the code: 2026-12-21._
 - [ ] Player profile pages — stats, titles, team name history, photo
 - [ ] Hall of Wingmasters — fill in real data (2026 row is still "?"; confirm
       the earlier rows with the group)
-- [ ] Review Guess Who gameplay — improve flow if needed
 - [ ] Season recap / news section for trash talk and highlights
 
 ---

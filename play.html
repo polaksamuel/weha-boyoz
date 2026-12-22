@@ -126,6 +126,43 @@
     .nav-links { display: none; }
     .nav-hamburger { display: flex; }
   }
+  /* ── GUESS WHO (room code + daily) ───────────────── */
+  .games-subnav { overflow-x: auto; }
+  .screen { display: none; }
+  .screen.on { display: block; }
+  h2 { margin: 0 0 6px; font-size: 1.15rem; }
+  p { margin: 0 0 12px; }
+  button, input[type="text"] { min-height: 44px; font-family: inherit; font-size: 1rem; }
+  button:disabled { opacity: .55; cursor: default; }
+  .big { width: 100%; min-height: 52px; font-size: 1.05rem; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > input[type="text"] { flex: 1 1 140px; width: auto; min-width: 0; }
+  .spread { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .mode { background: #0c0f22; border: 1px solid var(--rim); border-radius: 14px; padding: 16px; margin-top: 14px; }
+  .msg { min-height: 1.4em; margin-top: 8px; font-size: .95rem; }
+  .namepicks { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 10px 0 14px; }
+  .namepicks button { background: #111a3a; border: 1px solid var(--rim); color: var(--ink); }
+  .code { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem, 14vw, 4.5rem); letter-spacing: .25em; color: var(--brand); line-height: 1; margin: 6px 0 10px; }
+  .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .people li { display: flex; justify-content: space-between; gap: 10px; background: #0f1430; border: 1px solid var(--rim); border-radius: 10px; padding: 10px 12px; }
+  .people li.me { border-color: var(--brand); }
+  .people .mini { display: block; font-size: .8rem; letter-spacing: 1px; margin-top: 2px; }
+  .stage { display: flex; align-items: center; justify-content: center; min-height: 160px; }
+  canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 52vh; margin: 0 auto; }
+  .choices { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+  @media (min-width: 560px) { .choices { grid-template-columns: 1fr 1fr; } }
+  .choice { min-height: 52px; text-align: left; background: #111a3a; border: 1px solid var(--rim); color: var(--ink); font-weight: 600; }
+  .choice:disabled { opacity: 1; }
+  .choice:disabled:not(.right):not(.wrong):not(.mine) { opacity: .55; }
+  .choice.mine { border-color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand); }
+  .choice.right { background: rgba(37,211,102,.18); border-color: var(--good); color: #eafff1; }
+  .choice.wrong { background: rgba(255,90,102,.18); border-color: var(--bad); }
+  .score-big { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem, 16vw, 5rem); line-height: 1; margin: 4px 0; }
+  .emoji-grid { font-size: 1.7rem; letter-spacing: 3px; line-height: 1.3; margin: 6px 0 12px; }
+  @media (max-width: 640px) {
+    body { padding: 101px 12px 24px; }
+    .card { padding: 14px; }
+  }
 </style>
 </head>
 <body>
@@ -161,88 +198,158 @@
   <h1>🧩 Guess Who?</h1>
   <div class="card">
 
-    <div class="toprow">
-      <div class="pill"><strong id="qText">Name that Hall 2007 Grad</strong></div>
-      <div style="display:flex;gap:8px;align-items:center">
-        <span class="pill">round: <span id="roundId">—</span></span>
-        <span class="pill">⏱ <span id="count">—</span>s</span>
-        <button id="revealBtn" class="small secondary" title="Force reveal (admin/dev only)" style="display:none">reveal</button>
+    <!-- HOME -->
+    <section id="scrHome" class="screen">
+      <div class="spread">
+        <div class="pill">Playing as&nbsp;<strong id="whoName">?</strong></div>
+        <button id="changeNameBtn" class="small secondary">Change name</button>
       </div>
-    </div>
 
-    <div class="stage">
-      <canvas id="canvas" width="920" height="560"></canvas>
-    </div>
+      <div class="mode">
+        <h2>📅 Daily Challenge</h2>
+        <p class="muted">10 classmates a day, the same photos for everyone. Text your score to the group.</p>
+        <button id="dailyBtn" class="big">Play today's photos</button>
+      </div>
 
-    <div class="section" style="display:flex;gap:8px;align-items:center">
-      <input id="guess" type="text" placeholder="Type your guess here"/>
-      <button id="submitBtn">Submit</button>
-    </div>
+      <div class="mode">
+        <h2>🎉 Play with friends</h2>
+        <p class="muted">Start a game and send the code. Everyone plays at the same time on their own phone.</p>
+        <button id="createBtn" class="big">Start a game</button>
+        <div class="row" style="margin-top:10px">
+          <input id="codeInput" type="text" maxlength="4" placeholder="Game code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Game code"/>
+          <button id="joinBtn" class="secondary">Join</button>
+        </div>
+        <div id="homeMsg" class="msg bad" role="status"></div>
+      </div>
+    </section>
 
-    <div class="section">
-      <h3 style="margin:0 0 6px">🧾 All Answers</h3>
-      <div id="answers" class="list muted">Hidden until reveal…</div>
-    </div>
+    <!-- NAME -->
+    <section id="scrName" class="screen">
+      <h2>Who's playing?</h2>
+      <p class="muted">Tap your name, or type one.</p>
+      <div id="namePicks" class="namepicks"></div>
+      <div class="row">
+        <input id="nameInput" type="text" maxlength="20" placeholder="Your name" autocomplete="off" aria-label="Your name"/>
+        <button id="nameSaveBtn">Save</button>
+      </div>
+    </section>
 
-    <div class="section">
-      <h3 style="margin:0 0 6px">🏆 Leaderboard</h3>
-      <div id="board" class="list muted">No scores yet.</div>
-    </div>
+    <!-- LOADING -->
+    <section id="scrLoading" class="screen">
+      <p id="loadingMsg" class="muted" role="status">Loading…</p>
+      <button id="loadingBackBtn" class="secondary" style="display:none">Back</button>
+    </section>
 
-    <!-- DEV PANEL -->
+    <!-- LOBBY -->
+    <section id="scrLobby" class="screen">
+      <div class="muted">Game code</div>
+      <div id="lobbyCode" class="code">----</div>
+      <div class="row">
+        <button id="inviteBtn">📲 Invite friends</button>
+        <span id="inviteMsg" class="muted"></span>
+      </div>
+      <div class="section">
+        <h3 style="margin:0 0 8px">Who's in (<span id="lobbyCount">0</span>)</h3>
+        <ul id="lobbyPeople" class="people"></ul>
+      </div>
+      <div class="section">
+        <button id="startBtn" class="big">Start the game</button>
+        <p class="muted" style="margin-top:8px">Anyone can start once everyone's in. 10 photos, 15 seconds each.</p>
+        <button id="lobbyLeaveBtn" class="secondary">Leave</button>
+      </div>
+    </section>
+
+    <!-- QUESTION (daily + friends) -->
+    <section id="scrQuestion" class="screen">
+      <div class="toprow">
+        <div class="pill"><strong id="qProgress">Photo 1 of 10</strong></div>
+        <div class="row">
+          <span id="qTimer" class="pill" style="display:none">⏱ <span id="qCount">15</span>s</span>
+          <span id="qScore" class="pill">0 pts</span>
+        </div>
+      </div>
+      <div class="stage">
+        <canvas id="canvas" width="640" height="400" aria-label="Yearbook photo"></canvas>
+        <div id="photoMsg" class="muted" style="display:none"></div>
+      </div>
+      <div id="choices" class="choices"></div>
+      <div id="qStatus" class="msg muted" role="status"></div>
+      <ul id="qPeople" class="people" style="margin-top:8px"></ul>
+      <div class="section">
+        <button id="nextBtn" class="big" style="display:none">Next photo</button>
+      </div>
+    </section>
+
+    <!-- FRIENDS GAME OVER -->
+    <section id="scrDone" class="screen">
+      <h2>🏆 Final scores</h2>
+      <ul id="donePeople" class="people"></ul>
+      <div class="section row">
+        <button id="againBtn">🔁 Play again</button>
+        <button id="doneLeaveBtn" class="secondary">Back to start</button>
+      </div>
+      <div id="doneMsg" class="msg muted" role="status"></div>
+    </section>
+
+    <!-- DAILY RESULT -->
+    <section id="scrDaily" class="screen">
+      <div class="muted" id="dailyTitle">Daily Challenge</div>
+      <div class="score-big" id="dailyScore">0/10</div>
+      <div class="emoji-grid" id="dailyGrid" aria-hidden="true"></div>
+      <p id="dailyStreak" class="muted"></p>
+      <div class="row">
+        <button id="shareBtn">📤 Share my score</button>
+        <span id="shareMsg" class="muted" role="status"></span>
+      </div>
+      <div class="section">
+        <h3 style="margin:0 0 8px">Today's scores</h3>
+        <ul id="dailyBoard" class="people"><li>Loading…</li></ul>
+        <div id="dailyBoardMsg" class="msg bad"></div>
+      </div>
+      <p class="muted">New photos every day at midnight Eastern.</p>
+      <button id="dailyHomeBtn" class="secondary">Back to start</button>
+    </section>
+
+    <!-- DEV PANEL: add photos to the game (open play.html?dev) -->
     <div id="devBox">
-      <h3>🔧 Dev tools</h3>
+      <h3>🔧 Add a photo to the game</h3>
       <div class="grid">
         <div>
-          <label>Preview page image (URL or filename like <code>page02.png</code>)</label>
-          <input id="devPageUrl" type="text" placeholder="https://weha07boyoz.com/page02.png or page02.png"/>
+          <label>Yearbook page (like <code>page02.png</code>)</label>
+          <input id="devPageUrl" type="text" list="pageList" placeholder="page02.png"/>
           <datalist id="pageList"></datalist>
-          <div style="display:flex;gap:8px;margin-top:8px">
-            <button id="devLoad" class="small secondary">Load for preview</button>
-            <button id="devClear" class="small secondary">Use round’s image</button>
-          </div>
-          <div class="muted" style="margin-top:6px">Preview does not affect the live round until you save.</div>
+          <div style="margin-top:8px"><button id="devLoad" class="small secondary">Load page</button></div>
         </div>
         <div>
-          <label>New round “answer” (what players must type)</label>
-          <input id="devAnswer" type="text" placeholder="e.g., Rosaline Abraham"/>
-          <label style="margin-top:8px">pageImage URL to save with the round</label>
-          <input id="devSaveUrl" type="text" placeholder="https://weha07boyoz.com/page02.png"/>
+          <label>Classmate's full name</label>
+          <input id="devAnswer" type="text" placeholder="First Last"/>
         </div>
       </div>
-
       <div class="grid" style="margin-top:12px">
         <div>
-          <label>xPct</label><input id="xPct" type="range" min="0" max="1" step="0.01" value="0">
-          <label>yPct</label><input id="yPct" type="range" min="0" max="1" step="0.01" value="0">
+          <label>Left</label><input id="xPct" type="range" min="0" max="1" step="0.01" value="0">
+          <label>Top</label><input id="yPct" type="range" min="0" max="1" step="0.01" value="0">
         </div>
         <div>
-          <label>wPct</label><input id="wPct" type="range" min="0.05" max="1" step="0.01" value="1">
-          <label>hPct</label><input id="hPct" type="range" min="0.05" max="1" step="0.01" value="1">
+          <label>Width</label><input id="wPct" type="range" min="0.05" max="1" step="0.01" value="1">
+          <label>Height</label><input id="hPct" type="range" min="0.05" max="1" step="0.01" value="1">
         </div>
       </div>
-
-      <div style="margin-top:10px">Copy crop JSON:</div>
+      <canvas id="devCanvas" width="640" height="400" style="margin-top:10px"></canvas>
       <pre id="jsonOut">{ "xPct": 0, "yPct": 0, "wPct": 1, "hPct": 1 }</pre>
-
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <button id="saveRoundBtn">💾 Save round</button>
-        <button id="nextRandomBtn" class="secondary">Next (Random)</button>
-      </div>
-      <div class="muted" style="margin-top:6px">Saving auto-picks new <code>r00x</code> and switches the room to it.</div>
+      <button id="saveRoundBtn">💾 Save photo</button>
+      <div id="devMsg" class="msg muted"></div>
     </div>
 
   </div>
 </div>
 
-<div id="dbg"></div>
-
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js";
 import {
-  getFirestore, doc, onSnapshot, getDoc, setDoc, updateDoc, collection,
-  getDocs, serverTimestamp
-} from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+  getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, onSnapshot,
+  runTransaction, serverTimestamp, deleteField
+} from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC_YzaooeCA-VpI3gZgpQ7F3QoJzmlbe0s",
@@ -255,296 +362,619 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
 
-/* =============== Elements & flags =============== */
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
-const qText = document.getElementById('qText');
-const roundIdEl = document.getElementById('roundId');
-const countEl = document.getElementById('count');
-const revealBtn = document.getElementById('revealBtn');
-const guessInput = document.getElementById('guess');
-const submitBtn = document.getElementById('submitBtn');
-const answersEl = document.getElementById('answers');
-const boardEl = document.getElementById('board');
-const dbg = document.getElementById('dbg');
+/* =============== Settings =============== */
+// The saved yearbook photos (answer + page + crop) live here. Sam's old setup made them.
+const BANK = ['rooms', 'game1', 'rounds'];
+const PHOTOS_PER_GAME = 10;
+const ROOM_LIMIT_MS = 15000;   // time to answer in a friends game
+const REVEAL_MS = 5000;        // how long the answer shows before the next photo
+const DAILY_EPOCH = '2026-12-21'; // Daily Challenge #1 (Eastern time)
+const TZ = 'America/New_York';
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
+const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const isDev = params.has('dev');
-const isAdmin = params.has('admin');
-if (isDev) dbg.style.display = 'block';
-if (isDev) document.getElementById('devBox').style.display = 'block';
-if (isDev || isAdmin) revealBtn.style.display = 'inline-block';
 
-function log(...a){ if(!isDev) return; dbg.textContent = a.map(x => typeof x==='object'?JSON.stringify(x):String(x)).join(' '); console.log(...a); }
-
-const ROOM_ID = 'game1';
-const roomRef = doc(db, 'rooms', ROOM_ID);
-let currentRoundEndsAt = 0; // ✅ keeps current round end time synced live
-
-/* identity */
+/* =============== Identity =============== */
 let playerId = localStorage.getItem('playerId');
 if (!playerId) { playerId = crypto.randomUUID(); localStorage.setItem('playerId', playerId); }
-let playerName = localStorage.getItem('playerName');
-if (!playerName) { playerName = prompt("Enter your name:") || "Player"; localStorage.setItem('playerName', playerName); }
+let playerName = (localStorage.getItem('playerName') || '').trim();
 
-/* =============== Image helpers =============== */
-let roundState = { id:null, answer:"", crop:null, pageImage:"", revealAt:0 };
-let roundImg = null;
-let devOverrideImg = null;
-let devOverrideUrl = "";
-let devCropOverride = null;
-let ticker = null;
+/* =============== Small helpers =============== */
+function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+function cleanName(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
+function nameKey(s){ return cleanName(s).toLowerCase(); }
+function tsMs(v){ return (v && typeof v.toMillis === 'function') ? v.toMillis() : (typeof v === 'number' ? v : 0); }
+const SCREENS = ['scrHome','scrName','scrLoading','scrLobby','scrQuestion','scrDone','scrDaily'];
+function show(id){ SCREENS.forEach(s => $(s).classList.toggle('on', s === id)); window.scrollTo(0, 0); }
+function loading(msg, withBack){ $('loadingMsg').textContent = msg; $('loadingBackBtn').style.display = withBack ? '' : 'none'; show('scrLoading'); }
+function setUrl(search){ history.replaceState(null, '', location.pathname + search); }
 
+async function shareOrCopy(text, url, msgEl){
+  const full = url ? `${text}\n${url}` : text;
+  try {
+    if (navigator.share) { await navigator.share(url ? { text, url } : { text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(full); msgEl.textContent = 'Copied. Paste it in the group chat.'; }
+  catch { msgEl.textContent = full; }
+}
+
+/* =============== Photos =============== */
 function resolveUrl(s){
   if (!s) return "";
-  // For full URLs: if it's our domain, extract the path and re-resolve so we
-  // can apply the subdirectory routing below. External URLs pass through as-is.
   if (/^https?:\/\//i.test(s)) {
     if (!/weha07boyoz\.com/i.test(s)) return s;
-    try { s = new URL(s).pathname; } catch(e) { return s; }
+    try { s = new URL(s).pathname; } catch { return s; }
   }
   const path = s.replace(/^\/+/, '');
-  // Page/failpage images now live in images/pages/; don't double-prefix.
-  if (/^(?:fail)?page\d/i.test(path)) {
-    return `https://weha07boyoz.com/images/pages/${path}`;
-  }
-  return `https://weha07boyoz.com/${path}`;
-}
-function loadImage(url){
-  return new Promise((res,rej)=>{
-    const img = new Image();
-    img.onload=()=>res(img); img.onerror=()=>rej(new Error('image fail '+url)); img.src=url;
-  });
+  if (/^(?:fail)?page\d/i.test(path)) return `images/pages/${path}`;
+  return path;
 }
 function normalizeCrop(c){
-  const x=+c?.xPct, y=+c?.yPct, w=+c?.wPct, h=+c?.hPct;
+  const x = +c?.xPct, y = +c?.yPct, w = +c?.wPct, h = +c?.hPct;
   return {
-    xPct: Number.isFinite(x)?x:0,
-    yPct: Number.isFinite(y)?y:0,
-    wPct: Number.isFinite(w)&&w>0?w:1,
-    hPct: Number.isFinite(h)&&h>0?h:1
+    xPct: Number.isFinite(x) ? x : 0,
+    yPct: Number.isFinite(y) ? y : 0,
+    wPct: Number.isFinite(w) && w > 0 ? w : 1,
+    hPct: Number.isFinite(h) && h > 0 ? h : 1
   };
 }
-function draw(){
-  const img = devOverrideImg || roundImg;
-  if (!img) return;
-  const baseCrop = (isDev && devCropOverride) ? devCropOverride : (roundState.crop || {});
-  const c = normalizeCrop(baseCrop);
-  let {xPct,yPct,wPct,hPct} = c;
-  wPct = Math.min(wPct, 1 - xPct);
-  hPct = Math.min(hPct, 1 - yPct);
+const imgCache = new Map();
+function loadImage(url){
+  if (!imgCache.has(url)) {
+    imgCache.set(url, new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => { imgCache.delete(url); rej(new Error('image ' + url)); };
+      img.src = url;
+    }));
+  }
+  return imgCache.get(url);
+}
+function drawCrop(cv, img, crop){
+  const c = normalizeCrop(crop);
   const W = img.naturalWidth, H = img.naturalHeight;
-  const sx = Math.round(xPct*W), sy = Math.round(yPct*H);
-  const sw = Math.max(1, Math.round(wPct*W)), sh = Math.max(1, Math.round(hPct*H));
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.imageSmoothingQuality='high';
-  ctx.drawImage(img, sx,sy,sw,sh, 0,0, canvas.width,canvas.height);
+  const sx = Math.round(Math.min(c.xPct, 0.99) * W), sy = Math.round(Math.min(c.yPct, 0.99) * H);
+  const sw = Math.max(1, Math.round(Math.min(c.wPct, 1 - c.xPct) * W));
+  const sh = Math.max(1, Math.round(Math.min(c.hPct, 1 - c.yPct) * H));
+  const scale = Math.max(1, 640 / sw);
+  cv.width = Math.round(sw * scale); cv.height = Math.round(sh * scale);
+  const g = cv.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+}
+let drawToken = 0;
+async function showPhoto(photo){
+  const token = ++drawToken;
+  const cv = $('canvas'), msg = $('photoMsg');
+  try {
+    const img = await loadImage(resolveUrl(photo.pageImage));
+    if (token !== drawToken) return;
+    drawCrop(cv, img, photo.crop);
+    cv.style.display = ''; msg.style.display = 'none';
+  } catch {
+    if (token !== drawToken) return;
+    cv.style.display = 'none'; msg.style.display = ''; msg.textContent = "This photo didn't load. Pick your best guess.";
+  }
+}
+function preload(photo){ if (photo) loadImage(resolveUrl(photo.pageImage)).catch(() => {}); }
+
+/* The list of saved photos. Cached for a few hours so the page loads fast. */
+let bankPromise = null;
+function loadBank(){
+  if (!bankPromise) {
+    bankPromise = (async () => {
+      try {
+        const c = JSON.parse(localStorage.getItem('gwBank') || 'null');
+        if (c && Date.now() - c.ts < 6 * 3600e3 && Array.isArray(c.rounds) && c.rounds.length >= PHOTOS_PER_GAME) return c.rounds;
+      } catch {}
+      const qs = await getDocs(collection(db, ...BANK));
+      const rounds = [];
+      qs.forEach(d => {
+        const x = d.data() || {};
+        const answer = cleanName(x.answer);
+        if (!answer || !x.pageImage) return;
+        rounds.push({ id: d.id, answer, pageImage: x.pageImage, crop: normalizeCrop(x.crop) });
+      });
+      rounds.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      if (rounds.length < PHOTOS_PER_GAME) throw new Error('not enough photos');
+      try { localStorage.setItem('gwBank', JSON.stringify({ ts: Date.now(), rounds })); } catch {}
+      return rounds;
+    })();
+    bankPromise.catch(() => { bankPromise = null; });
+  }
+  return bankPromise;
 }
 
-/* =============== Fuzzy scoring =============== */
-function _norm(s){ return (s||"").toLowerCase().trim().replace(/\s+/g," "); }
-function levenshtein(a,b){
-  const m=[]; for(let i=0;i<=b.length;i++) m[i]=[i]; for(let j=0;j<=a.length;j++) m[0][j]=j;
-  for(let i=1;i<=b.length;i++){ for(let j=1;j<=a.length;j++){
-    m[i][j]= b[i-1]===a[j-1] ? m[i-1][j-1] : Math.min(m[i-1][j-1]+1, m[i][j-1]+1, m[i-1][j]+1);
-  }} return m[b.length][a.length];
+/* =============== Picking photos and answer choices =============== */
+function seedFrom(str){
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909);
+  return (h ^ h >>> 16) >>> 0;
 }
-function scoreGuess(target, guess){
-  const t=_norm(target), g=_norm(guess);
-  if(!t||!g) return {correct:false, pts:0};
-  if (t===g) return {correct:true, pts:3};
-  if (levenshtein(t,g)<=2) return {correct:true, pts:1.5};
-  return {correct:false, pts:0};
-}
-
-/* =============== Room & round subscriptions =============== */
-let unsubRound = null;
-onSnapshot(roomRef, async (snap)=>{
-  if(!snap.exists()) return;
-  const r = snap.data()||{};
-  currentRoundEndsAt = r.roundEndsAt || 0; // ✅ update live end time
-  qText.textContent = r.question || 'Who is this?';
-  const rid = r.currentRoundId;
-  roundIdEl.textContent = rid || '—';
-
-  // Timer display
-  if (ticker) clearInterval(ticker);
-  ticker = setInterval(()=>{
-    const left = Math.max(0, Math.ceil(((r.roundEndsAt || 0) - Date.now()) / 1000));
-    countEl.textContent = left > 0 ? left : 0;
-    if (left <= 0) { clearInterval(ticker); countEl.textContent = "0"; }
-  }, 200);
-
-  // Reveal button
-  revealBtn.onclick = async ()=>{ if (!rid) return; await updateDoc(roomRef, { revealAt: Date.now() }); };
-
-  // switch round sub
-  if (!rid) return;
-  if (unsubRound) unsubRound();
-  const rRef = doc(db, 'rooms', ROOM_ID, 'rounds', rid);
-  unsubRound = onSnapshot(rRef, async(s2)=>{
-    if(!s2.exists()) return;
-    const d = s2.data()||{};
-    roundState = { id: rid, answer: d.answer || "", crop: d.crop || {xPct:0,yPct:0,wPct:1,hPct:1}, pageImage: resolveUrl(d.pageImage||"") };
-    try{ const img = await loadImage(roundState.pageImage); roundImg = img; draw(); }catch(e){ log('IMG FAIL', e.message); }
-  });
-
-  // Answers list
-  const ansCol = collection(db, 'rooms', ROOM_ID, 'rounds', rid, 'answers');
-  onSnapshot(ansCol, (qs)=>{
-    const all = []; qs.forEach(d=> all.push({id:d.id, ...d.data()}));
-    const revealed = (r.revealAt||0) <= Date.now();
-    if (!revealed){
-      answersEl.innerHTML = 'Hidden until reveal…';
-    }else{
-      if(!all.length){ answersEl.textContent='(no guesses)'; return; }
-      answersEl.innerHTML = all.map(g=>{
-        const sc = scoreGuess(roundState.answer, g.guess||"");
-        return `<div>• <strong>${escapeHtml(g.name||'Player')}</strong>: “${escapeHtml(g.guess||'') }” ${sc.correct?'<span class="good">✔</span>':'<span class="bad">✖</span>'} <span class="muted">(${sc.pts} pts)</span></div>`;
-      }).join('');
-    }
-  });
-});
-
-/* Leaderboard */
-onSnapshot(collection(db, 'rooms', ROOM_ID, 'Players'), (qs)=>{
-  const list=[]; qs.forEach(d=> list.push(d.data())); 
-  list.sort((a,b)=> (b.score||0)-(a.score||0));
-  boardEl.innerHTML = list.length ? list.map(p=>`<div>${escapeHtml(p.name||'Player')}: <strong>${(p.score||0).toFixed(1)}</strong> pts</div>`).join('') : 'No scores yet.';
-});
-
-/* =============== Submit guess (1 per round) =============== */
-submitBtn.addEventListener('click', async ()=>{
-  if (!roundState.id) return;
-  const guess = (guessInput.value||"").trim();
-  if (!guess) return;
-
-  // ✅ Use live value instead of re-fetching Firestore
-  if (Date.now() >= currentRoundEndsAt) {
-    alert("Time's up — wait for the next round!");
-    return;
-  }
-
-  const ansRef = doc(db, 'rooms', ROOM_ID, 'rounds', roundState.id, 'answers', playerId);
-  const aSnap = await getDoc(ansRef);
-  if (aSnap.exists()){
-    alert("You already guessed this round.");
-    return;
-  }
-
-  await setDoc(ansRef, { name: playerName, guess, ts: Date.now() }, { merge:true });
-  guessInput.value = "";
-});
-
-/* When reveal happens, award points */
-onSnapshot(roomRef, async (snap)=>{
-  if(!snap.exists()) return;
-  const r = snap.data()||{};
-  if (!roundState.id) return;
-  if ((r.revealAt||0) > 0 && (r.revealAt||0) <= Date.now()){
-    const qs = await getDocs(collection(db, 'rooms', ROOM_ID, 'rounds', roundState.id, 'answers'));
-    const updates = [];
-    for (const docSnap of qs.docs){
-      const g = docSnap.data()||{};
-      const sc = scoreGuess(roundState.answer, g.guess||"");
-      if (!sc.pts) continue;
-      const playerRef = doc(db, 'rooms', ROOM_ID, 'Players', docSnap.id);
-      const pSnap = await getDoc(playerRef);
-      const prev = (pSnap.exists() && typeof pSnap.data().score==='number') ? pSnap.data().score : 0;
-      updates.push(setDoc(playerRef, { name: g.name||'Player', score: +(prev + sc.pts) }, { merge:true }));
-    }
-    if (updates.length) await Promise.all(updates);
-  }
-});
-
-/* =============== DEV: page picker + save round =============== */
-const devBox = document.getElementById('devBox');
-const devPageUrl = document.getElementById('devPageUrl');
-const devSaveUrl = document.getElementById('devSaveUrl');
-const devAnswer = document.getElementById('devAnswer');
-const devLoadBtn = document.getElementById('devLoad');
-const devClearBtn = document.getElementById('devClear');
-const saveRoundBtn = document.getElementById('saveRoundBtn');
-const nextRandomBtn = document.getElementById('nextRandomBtn');
-const xSl=document.getElementById('xPct'), ySl=document.getElementById('yPct'), wSl=document.getElementById('wPct'), hSl=document.getElementById('hPct');
-const jsonOut=document.getElementById('jsonOut');
-const pageList = document.getElementById('pageList');
-
-if (isDev){
-  const opts = Array.from({length:60},(_,i)=>`images/pages/page${String(i+1).padStart(2,'0')}.png`);
-  pageList.innerHTML = opts.map(p=>`<option value="${p}">`).join('');
-  devPageUrl.setAttribute('list','pageList');
-
-  const hydrateSliders = ()=>{
-    const c = normalizeCrop(roundState.crop||{});
-    xSl.value=c.xPct; ySl.value=c.yPct; wSl.value=c.wPct; hSl.value=c.hPct;
-    devCropOverride = { xPct:+xSl.value, yPct:+ySl.value, wPct:+wSl.value, hPct:+hSl.value };
-    jsonOut.textContent = JSON.stringify(devCropOverride, null, 2);
+function seededRandom(str){
+  let a = seedFrom(str);
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  hydrateSliders();
-
-  [xSl,ySl,wSl,hSl].forEach(sl=> sl.addEventListener('input', ()=>{
-    devCropOverride = { xPct:+xSl.value, yPct:+ySl.value, wPct:+wSl.value, hPct:+hSl.value };
-    jsonOut.textContent = JSON.stringify(devCropOverride, null, 2);
-    draw();
-  }));
-
-  devLoadBtn.addEventListener('click', async ()=>{
-    const raw = (devPageUrl.value||"").trim();
-    if (!raw) return;
-    const url = resolveUrl(raw);
-    try{
-      devOverrideImg = await loadImage(url);
-      devOverrideUrl = url;
-      devSaveUrl.value = url;
-      draw();
-    }catch(e){ alert("Couldn’t load image. Check the URL/filename."); }
-  });
-
-  devClearBtn.addEventListener('click', ()=>{
-    devOverrideImg = null; devOverrideUrl=""; devCropOverride = null;
-    draw();
-  });
-
-  async function nextRoundId(){
-    const qs = await getDocs(collection(db, 'rooms', ROOM_ID, 'rounds'));
-    let max = 0;
-    qs.forEach(d=>{
-      const m = /^r(\d+)$/.exec(d.id);
-      if (m) max = Math.max(max, +m[1]);
-    });
-    return 'r'+String(max+1).padStart(3,'0');
+}
+function shuffle(arr, rnd){
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Picks `count` photos of different people, each with the right name and 3 other classmates.
+function buildPhotos(bank, rnd, count){
+  const names = [], seen = new Set();
+  for (const r of bank) { const k = nameKey(r.answer); if (!seen.has(k)) { seen.add(k); names.push(r.answer); } }
+  const out = [], used = new Set();
+  for (const r of shuffle(bank, rnd)) {
+    if (out.length >= count) break;
+    const k = nameKey(r.answer);
+    if (used.has(k)) continue;
+    used.add(k);
+    const others = shuffle(names.filter(n => nameKey(n) !== k), rnd).slice(0, 3);
+    const choices = shuffle([r.answer, ...others], rnd);
+    out.push({ pageImage: r.pageImage, crop: r.crop, choices, correct: choices.indexOf(r.answer) });
   }
-
-  saveRoundBtn.addEventListener('click', async ()=>{
-    const answer = (devAnswer.value||"").trim();
-    const pageU = (devSaveUrl.value||"").trim() || devOverrideUrl || roundState.pageImage;
-    if (!answer || !pageU){ alert("Provide an answer and a page image URL/filename."); return; }
-    const crop = devCropOverride || normalizeCrop(roundState.crop||{});
-    try{
-      const id = await nextRoundId();
-      await setDoc(doc(db, 'rooms', ROOM_ID, 'rounds', id), { answer, pageImage: pageU, crop }, { merge:true });
-      await updateDoc(roomRef, { currentRoundId: id, revealAt: Date.now()+15000, version: serverTimestamp() });
-      alert(`Saved ${id} and switched the room.`);
-    }catch(e){ console.error(e); alert("Save failed (rules?). Open console."); }
-  });
-
-  nextRandomBtn.addEventListener('click', async ()=>{
-    const qs = await getDocs(collection(db, 'rooms', ROOM_ID, 'rounds'));
-    const ids = qs.docs.map(d=>d.id);
-    if (!ids.length) return alert("No rounds found.");
-    const cur = (await getDoc(roomRef)).data()?.currentRoundId;
-    let pick = ids[Math.floor(Math.random()*ids.length)];
-    if (ids.length>1){ while(pick===cur) pick = ids[Math.floor(Math.random()*ids.length)]; }
-    await updateDoc(roomRef, { currentRoundId: pick, revealAt: Date.now()+15000, version: serverTimestamp() });
-  });
-
-  onSnapshot(roomRef, ()=> setTimeout(()=>hydrateSliders(), 50));
+  return out;
 }
 
-/* =============== Utils =============== */
-function escapeHtml(s){return (s||'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
-window.addEventListener('resize', draw);
+/* =============== Answer buttons (shared by both modes) =============== */
+let onPick = null;
+function renderChoices(photo, picked, revealed){
+  const box = $('choices');
+  if (box.children.length !== photo.choices.length) {
+    box.innerHTML = '';
+    photo.choices.forEach((_, i) => {
+      const b = document.createElement('button');
+      b.className = 'choice'; b.type = 'button';
+      b.addEventListener('click', () => onPick && onPick(i));
+      box.appendChild(b);
+    });
+  }
+  [...box.children].forEach((b, i) => {
+    b.textContent = photo.choices[i];
+    b.classList.toggle('mine', picked === i);
+    b.classList.toggle('right', revealed && i === photo.correct);
+    b.classList.toggle('wrong', revealed && picked === i && i !== photo.correct);
+    b.disabled = revealed || picked != null;
+    b.setAttribute('aria-pressed', String(picked === i));
+  });
+}
+
+/* =============== Name =============== */
+let afterName = null;
+async function askName(then){
+  afterName = then;
+  $('nameInput').value = playerName;
+  show('scrName');
+  const box = $('namePicks');
+  if (!box.children.length) {
+    try {
+      const list = await (await fetch('players.json')).json();
+      list.forEach(p => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = p.nickname;
+        b.style.borderColor = p.color;
+        b.addEventListener('click', () => saveName(p.nickname));
+        box.appendChild(b);
+      });
+    } catch {}
+  }
+}
+function saveName(n){
+  n = cleanName(n).slice(0, 20);
+  if (!n) { $('nameInput').focus(); return; }
+  playerName = n; localStorage.setItem('playerName', n);
+  $('whoName').textContent = n;
+  const next = afterName; afterName = null;
+  next ? next() : goHome();
+}
+function needName(then){ playerName ? then() : askName(then); }
+$('nameSaveBtn').addEventListener('click', () => saveName($('nameInput').value));
+$('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveName($('nameInput').value); });
+$('changeNameBtn').addEventListener('click', () => askName(goHome));
+
+/* =============== Home =============== */
+function goHome(){
+  leaveRoom();
+  setUrl('');
+  $('whoName').textContent = playerName || '?';
+  $('homeMsg').textContent = '';
+  const st = readDailyState();
+  $('dailyBtn').textContent = (st && st.date === todayET() && st.done) ? "See today's score" : "Play today's photos";
+  show('scrHome');
+}
+$('dailyBtn').addEventListener('click', () => needName(startDaily));
+$('createBtn').addEventListener('click', () => needName(createAndJoin));
+$('joinBtn').addEventListener('click', () => needName(() => joinRoom($('codeInput').value)));
+$('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
+$('codeInput').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); });
+$('loadingBackBtn').addEventListener('click', goHome);
+
+/* =====================================================================
+   DAILY CHALLENGE: same 10 photos for everyone each day, no timer.
+   ===================================================================== */
+function todayET(){
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+function dayNumber(d){ return Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(DAILY_EPOCH + 'T00:00:00Z')) / 864e5) + 1; }
+function prevDay(d){ return new Date(Date.parse(d + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10); }
+function readDailyState(){ try { return JSON.parse(localStorage.getItem('gwDaily') || 'null'); } catch { return null; } }
+function saveDailyState(){ localStorage.setItem('gwDaily', JSON.stringify(daily.st)); }
+function dailyScoresRef(date){ return collection(db, 'rooms', 'daily-' + date.replace(/-/g, ''), 'scores'); }
+
+let daily = null;   // { date, photos, st: { date, picks:[index], done, streak } }
+let unsubBoard = null;
+
+async function startDaily(){
+  loading('Getting today\'s photos…');
+  let bank;
+  try { bank = await loadBank(); }
+  catch { loading("Couldn't load the photos. Check your connection and try again.", true); return; }
+  setUrl('?daily');
+  const date = todayET();
+  const photos = buildPhotos(bank, seededRandom('weha-daily-' + date), PHOTOS_PER_GAME);
+  let st = readDailyState();
+  if (!st || st.date !== date || !Array.isArray(st.picks)) st = { date, picks: [], done: false };
+  daily = { date, photos, st };
+  if (st.done || st.picks.length >= photos.length) { finishDaily(); return; }
+  dailyQuestion(false);
+}
+function dailyScore(){ return daily.st.picks.filter((p, i) => p === daily.photos[i].correct).length; }
+function dailyQuestion(revealed){
+  const { photos, st } = daily;
+  const i = revealed ? st.picks.length - 1 : st.picks.length;
+  const photo = photos[i];
+  $('qProgress').textContent = `Photo ${i + 1} of ${photos.length}`;
+  $('qTimer').style.display = 'none';
+  $('qScore').textContent = `${dailyScore()} right`;
+  $('qPeople').innerHTML = '';
+  if (!revealed) { showPhoto(photo); preload(photos[i + 1]); }
+  const picked = revealed ? st.picks[i] : null;
+  renderChoices(photo, picked, revealed);
+  if (revealed) {
+    const ok = picked === photo.correct;
+    $('qStatus').innerHTML = ok ? '<span class="good">✔ Got it.</span>' : `<span class="bad">✖ That was ${escapeHtml(photo.choices[photo.correct])}.</span>`;
+    $('nextBtn').style.display = '';
+    $('nextBtn').textContent = i + 1 >= photos.length ? 'See my score' : 'Next photo';
+  } else {
+    $('qStatus').textContent = 'Who is this?';
+    $('nextBtn').style.display = 'none';
+  }
+  onPick = idx => {
+    if (revealed || daily.st.picks.length !== i) return;
+    daily.st.picks.push(idx); saveDailyState(); dailyQuestion(true);
+  };
+  show('scrQuestion');
+}
+$('nextBtn').addEventListener('click', () => {
+  if (!daily) return;
+  if (daily.st.picks.length >= daily.photos.length) finishDaily(); else dailyQuestion(false);
+});
+
+function dailyGrid(){
+  const cells = daily.st.picks.map((p, i) => p === daily.photos[i].correct ? '🟩' : '🟥');
+  const rows = []; for (let i = 0; i < cells.length; i += 5) rows.push(cells.slice(i, i + 5).join(''));
+  return rows;
+}
+function finishDaily(){
+  const { date, photos, st } = daily;
+  const score = dailyScore();
+  if (!st.done) {
+    st.done = true;
+    const s = (() => { try { return JSON.parse(localStorage.getItem('gwStreak') || '{}'); } catch { return {}; } })();
+    const count = s.last === date ? (s.count || 1) : (s.last === prevDay(date) ? (s.count || 0) + 1 : 1);
+    localStorage.setItem('gwStreak', JSON.stringify({ last: date, count }));
+    st.streak = count;
+    saveDailyState();
+  }
+  if (!st.posted) {
+    setDoc(doc(dailyScoresRef(date), playerId), { name: playerName, score, of: photos.length, grid: dailyGrid().join(''), at: serverTimestamp() })
+      .then(() => { st.posted = true; saveDailyState(); })
+      .catch(() => { $('dailyBoardMsg').textContent = "Your score didn't save to the group list. It's still on this phone."; });
+  }
+  $('dailyTitle').textContent = `Daily Challenge #${dayNumber(date)}`;
+  $('dailyScore').textContent = `${score}/${photos.length}`;
+  $('dailyGrid').innerHTML = dailyGrid().join('<br>');
+  $('dailyStreak').textContent = st.streak > 1 ? `🔥 ${st.streak} days in a row` : '';
+  $('shareMsg').textContent = '';
+  $('dailyBoardMsg').textContent = '';
+  if (unsubBoard) unsubBoard();
+  unsubBoard = onSnapshot(dailyScoresRef(date), qs => {
+    const list = []; qs.forEach(d => list.push({ id: d.id, ...d.data() }));
+    list.sort((a, b) => (b.score || 0) - (a.score || 0) || tsMs(a.at) - tsMs(b.at));
+    $('dailyBoard').innerHTML = list.length
+      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(p.name || 'Player')}<span class="mini">${escapeHtml(p.grid || '')}</span></span><strong>${p.score || 0}/${p.of || PHOTOS_PER_GAME}</strong></li>`).join('')
+      : '<li>No scores yet today.</li>';
+  }, () => { $('dailyBoardMsg').textContent = "Couldn't load today's scores."; });
+  setUrl('?daily');
+  show('scrDaily');
+}
+function dailyShareText(){
+  const lines = [`WeHa Guess Who #${dayNumber(daily.date)}: ${dailyScore()}/${daily.photos.length}`, ...dailyGrid()];
+  if (daily.st.streak > 1) lines.push(`🔥 ${daily.st.streak} days in a row`);
+  return lines.join('\n');
+}
+$('shareBtn').addEventListener('click', () => {
+  if (!daily) return;
+  shareOrCopy(dailyShareText(), `${location.origin}${location.pathname}?daily`, $('shareMsg'));
+});
+$('dailyHomeBtn').addEventListener('click', () => { if (unsubBoard) { unsubBoard(); unsubBoard = null; } goHome(); });
+
+/* =====================================================================
+   PLAY WITH FRIENDS: a room code game that runs itself.
+   Any player's phone moves the game along, and a transaction makes sure
+   each step (and each score) happens exactly once.
+   ===================================================================== */
+let room = null, roomCode = null, roomRef = null, unsubRoom = null;
+let clockOffset = 0, seenWriteAt = 0, lastSeenMs = 0;
+let lastAttempt = 0, advancing = false, ticker = null, followed = null;
+const serverNow = () => Date.now() + clockOffset;
+
+function randomCode(){ let s = ''; for (let i = 0; i < 4; i++) s += CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]; return s; }
+
+async function createRoom(){
+  const bank = await loadBank();
+  const photos = buildPhotos(bank, Math.random, PHOTOS_PER_GAME);
+  for (let i = 0; i < 8; i++) {
+    const code = randomCode();
+    const ref = doc(db, 'rooms', code);
+    if ((await getDoc(ref)).exists()) continue;
+    await setDoc(ref, {
+      code, createdAt: serverTimestamp(), status: 'lobby', photos, idx: 0,
+      endsAt: 0, revealUntil: 0, limitMs: ROOM_LIMIT_MS, players: {}, answers: {}, scored: {}
+    });
+    return code;
+  }
+  throw new Error('no free code');
+}
+async function createAndJoin(){
+  loading('Setting up a game…');
+  try { const code = await createRoom(); await joinRoom(code); }
+  catch (e) { console.warn(e); loading("Couldn't start a game. Check your connection and try again.", true); }
+}
+async function joinRoom(raw){
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if (code.length !== 4) { goHome(); $('homeMsg').textContent = 'Game codes are 4 letters.'; return; }
+  loading('Joining game ' + code + '…');
+  const ref = doc(db, 'rooms', code);
+  let snap;
+  try { snap = await getDoc(ref); } catch { loading("Couldn't reach the game. Check your connection and try again.", true); return; }
+  if (!snap.exists() || !Array.isArray(snap.data().photos)) { goHome(); $('homeMsg').textContent = `No game with code ${code}.`; return; }
+  leaveRoom(true);
+  roomCode = code; roomRef = ref; followed = null; lastSeenMs = 0;
+  setUrl('?room=' + code);
+  const r = snap.data();
+  seenWriteAt = Date.now();
+  try {
+    if (r.players && r.players[playerId]) {
+      await updateDoc(ref, { [`players.${playerId}.name`]: playerName, [`players.${playerId}.seen`]: serverTimestamp() });
+    } else {
+      await updateDoc(ref, { [`players.${playerId}`]: { name: playerName, score: 0, joinedAt: Date.now(), seen: serverTimestamp() } });
+    }
+  } catch (e) { console.warn(e); loading("Couldn't join that game. Try again.", true); return; }
+  unsubRoom = onSnapshot(ref, s => {
+    if (!s.exists()) return;
+    const r2 = s.data();
+    // Work out how far this phone's clock is from the server's.
+    const seen = tsMs(r2.players?.[playerId]?.seen);
+    if (seen && seen !== lastSeenMs && !s.metadata.hasPendingWrites) {
+      lastSeenMs = seen;
+      clockOffset = seen - (seenWriteAt + Date.now()) / 2;
+    }
+    room = r2;
+    renderRoom();
+  }, e => { console.warn(e); loading('Lost the connection to the game.', true); });
+  if (!ticker) ticker = setInterval(tick, 250);
+}
+function leaveRoom(keepUrl){
+  if (unsubRoom) { unsubRoom(); unsubRoom = null; }
+  if (ticker) { clearInterval(ticker); ticker = null; }
+  if (roomRef && room && room.status !== 'done') {
+    updateDoc(roomRef, { [`players.${playerId}`]: deleteField() }).catch(() => {});
+  }
+  room = null; roomRef = null; roomCode = null;
+  if (!keepUrl) setUrl('');
+}
+
+function standings(r){
+  return Object.entries(r.players || {}).map(([id, p]) => ({ id, ...p }))
+    .sort((a, b) => (b.score || 0) - (a.score || 0) || (a.joinedAt || 0) - (b.joinedAt || 0));
+}
+function peopleHtml(list, extra){
+  return list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(p.name || 'Player')}${p.id === playerId ? ' (you)' : ''}</span><span>${extra(p)}</span></li>`).join('');
+}
+
+function renderRoom(){
+  const r = room; if (!r) return;
+  if (r.status === 'done' && r.nextRoom && followed !== r.nextRoom) {
+    followed = r.nextRoom; joinRoom(r.nextRoom); return;
+  }
+  const list = standings(r);
+  if (r.status === 'lobby') {
+    $('lobbyCode').textContent = roomCode;
+    $('lobbyCount').textContent = list.length;
+    $('lobbyPeople').innerHTML = peopleHtml(list, () => '✅');
+    show('scrLobby');
+    return;
+  }
+  if (r.status === 'done') {
+    $('donePeople').innerHTML = peopleHtml(list, p => `<strong>${p.score || 0}</strong> pts`);
+    $('doneMsg').textContent = '';
+    $('againBtn').disabled = false;
+    show('scrDone');
+    return;
+  }
+  // question or reveal
+  const photo = r.photos[r.idx];
+  const key = 'q' + r.idx;
+  const ans = (r.answers && r.answers[key]) || {};
+  const revealed = r.status === 'reveal';
+  const mine = ans[playerId];
+  $('qProgress').textContent = `Photo ${r.idx + 1} of ${r.photos.length}`;
+  $('qTimer').style.display = revealed ? 'none' : '';
+  $('qScore').textContent = `${(r.players?.[playerId]?.score) || 0} pts`;
+  $('nextBtn').style.display = 'none';
+  if ($('canvas').dataset.photo !== roomCode + key) { $('canvas').dataset.photo = roomCode + key; showPhoto(photo); preload(r.photos[r.idx + 1]); }
+  renderChoices(photo, mine ? mine.c : null, revealed);
+  onPick = i => answer(i);
+  const answered = list.filter(p => ans[p.id]).length;
+  if (!revealed) {
+    $('qStatus').textContent = mine ? `Locked in. Waiting on the others (${answered} of ${list.length} in).` : 'Who is this? Faster right answers get more points.';
+    $('qPeople').innerHTML = peopleHtml(list, p => ans[p.id] ? '✅' : '…');
+  } else {
+    const pts = (r.scored && r.scored[key]) || {};
+    $('qStatus').innerHTML = `It was <strong>${escapeHtml(photo.choices[photo.correct])}</strong>. Next photo in a few seconds.`;
+    $('qPeople').innerHTML = peopleHtml(list, p => {
+      const a = ans[p.id];
+      const got = pts[p.id] || 0;
+      const mark = !a ? '<span class="muted">no answer</span>' : (got ? `<span class="good">+${got}</span>` : '<span class="bad">✖</span>');
+      return `${mark} &nbsp;<strong>${p.score || 0}</strong>`;
+    });
+  }
+  show('scrQuestion');
+  tick();
+}
+
+async function answer(i){
+  const r = room; if (!r || r.status !== 'question') return;
+  const key = 'q' + r.idx;
+  if (r.answers?.[key]?.[playerId]) return;
+  const left = Math.max(0, (r.endsAt || 0) - serverNow());
+  if (left <= 0) return;
+  renderChoices(r.photos[r.idx], i, false);
+  try { await updateDoc(roomRef, { [`answers.${key}.${playerId}`]: { c: i, left } }); }
+  catch (e) { console.warn(e); $('qStatus').textContent = "Your answer didn't go through. Tap it again."; renderChoices(r.photos[r.idx], null, false); }
+}
+
+function tick(){
+  const r = room; if (!r) return;
+  if (r.status === 'question') {
+    $('qCount').textContent = Math.max(0, Math.ceil(((r.endsAt || 0) - serverNow()) / 1000));
+  }
+  maybeAdvance();
+}
+function stepIsDue(r, now){
+  if (r.status === 'question') {
+    const ans = (r.answers && r.answers['q' + r.idx]) || {};
+    const ids = Object.keys(r.players || {});
+    return now >= (r.endsAt || 0) || (ids.length > 0 && ids.every(id => ans[id]));
+  }
+  if (r.status === 'reveal') return now >= (r.revealUntil || 0);
+  return false;
+}
+function maybeAdvance(){
+  const r = room;
+  if (!r || advancing || !stepIsDue(r, serverNow())) return;
+  if (Date.now() - lastAttempt < 800) return;
+  lastAttempt = Date.now(); advancing = true;
+  const from = { status: r.status, idx: r.idx };
+  runTransaction(db, async tx => {
+    const s = await tx.get(roomRef);
+    if (!s.exists()) return;
+    const d = s.data();
+    const now = serverNow();
+    if (d.status !== from.status || d.idx !== from.idx || !stepIsDue(d, now)) return;
+    const limit = d.limitMs || ROOM_LIMIT_MS;
+    if (d.status === 'question') {
+      const key = 'q' + d.idx;
+      const ans = (d.answers && d.answers[key]) || {};
+      const photo = d.photos[d.idx];
+      const pts = {};
+      const upd = { status: 'reveal', revealUntil: now + REVEAL_MS };
+      for (const [id, a] of Object.entries(ans)) {
+        if (!d.players || !d.players[id]) continue;
+        const p = a.c === photo.correct ? 100 + Math.round(50 * Math.min(1, Math.max(0, (a.left || 0) / limit))) : 0;
+        pts[id] = p;
+        if (p) upd[`players.${id}.score`] = (d.players[id].score || 0) + p;
+      }
+      upd[`scored.${key}`] = pts;
+      tx.update(roomRef, upd);
+    } else if (d.status === 'reveal') {
+      const next = d.idx + 1;
+      if (next >= d.photos.length) tx.update(roomRef, { status: 'done' });
+      else tx.update(roomRef, { status: 'question', idx: next, endsAt: now + limit });
+    }
+  }).catch(e => console.warn(e)).finally(() => { advancing = false; });
+}
+
+$('startBtn').addEventListener('click', async () => {
+  if (!roomRef) return;
+  $('startBtn').disabled = true;
+  try {
+    await runTransaction(db, async tx => {
+      const s = await tx.get(roomRef);
+      const d = s.data();
+      if (!d || d.status !== 'lobby') return;
+      tx.update(roomRef, { status: 'question', idx: 0, endsAt: serverNow() + (d.limitMs || ROOM_LIMIT_MS) });
+    });
+  } catch (e) { console.warn(e); }
+  $('startBtn').disabled = false;
+});
+$('inviteBtn').addEventListener('click', () => {
+  if (!roomCode) return;
+  $('inviteMsg').textContent = '';
+  shareOrCopy(`Play WeHa Guess Who with me. Game code: ${roomCode}`, `${location.origin}${location.pathname}?room=${roomCode}`, $('inviteMsg'));
+});
+$('againBtn').addEventListener('click', async () => {
+  if (!roomRef) return;
+  $('againBtn').disabled = true;
+  $('doneMsg').textContent = 'Setting up the next game…';
+  try {
+    const code = await createRoom();
+    let target = code;
+    await runTransaction(db, async tx => {
+      const d = (await tx.get(roomRef)).data() || {};
+      if (d.nextRoom) { target = d.nextRoom; return; }
+      tx.update(roomRef, { nextRoom: code });
+    });
+    if (followed !== target) { followed = target; joinRoom(target); }
+  } catch (e) { console.warn(e); $('doneMsg').textContent = "Couldn't start another game. Try again."; $('againBtn').disabled = false; }
+});
+$('lobbyLeaveBtn').addEventListener('click', goHome);
+$('doneLeaveBtn').addEventListener('click', goHome);
+
+/* =============== Start up =============== */
+const isDev = params.has('dev');
+if (params.get('room')) needName(() => joinRoom(params.get('room')));
+else if (params.has('daily')) needName(startDaily);
+else if (!playerName) askName(goHome);
+else goHome();
+
+/* =============== DEV: add a photo to the game (play.html?dev) =============== */
+if (isDev) {
+  const devBox = $('devBox'); devBox.style.display = 'block';
+  const sl = ['xPct', 'yPct', 'wPct', 'hPct'].map($);
+  const devCanvas = $('devCanvas');
+  let devImg = null, devUrl = '';
+  $('pageList').innerHTML = Array.from({ length: 46 }, (_, i) => `<option value="page${String(i + 1).padStart(2, '0')}.png">`).join('');
+  const crop = () => ({ xPct: +sl[0].value, yPct: +sl[1].value, wPct: +sl[2].value, hPct: +sl[3].value });
+  const redraw = () => { $('jsonOut').textContent = JSON.stringify(crop(), null, 2); if (devImg) drawCrop(devCanvas, devImg, crop()); };
+  sl.forEach(s => s.addEventListener('input', redraw));
+  $('devLoad').addEventListener('click', async () => {
+    const raw = $('devPageUrl').value.trim(); if (!raw) return;
+    try { devImg = await loadImage(resolveUrl(raw)); devUrl = raw.replace(/^.*\//, ''); redraw(); $('devMsg').textContent = ''; }
+    catch { $('devMsg').textContent = "Couldn't load that page. Check the file name."; }
+  });
+  $('saveRoundBtn').addEventListener('click', async () => {
+    const answer = cleanName($('devAnswer').value);
+    if (!answer || !devUrl) { $('devMsg').textContent = 'Load a page and type the name first.'; return; }
+    try {
+      const qs = await getDocs(collection(db, ...BANK));
+      let max = 0; qs.forEach(d => { const m = /^r(\d+)$/.exec(d.id); if (m) max = Math.max(max, +m[1]); });
+      const id = 'r' + String(max + 1).padStart(3, '0');
+      await setDoc(doc(db, ...BANK, id), { answer, pageImage: devUrl, crop: crop() });
+      localStorage.removeItem('gwBank');
+      $('devMsg').textContent = `Saved as ${id}.`;
+    } catch (e) { console.warn(e); $('devMsg').textContent = 'Save failed. Firebase may not allow it.'; }
+  });
+}
 </script>
 
 <script>
