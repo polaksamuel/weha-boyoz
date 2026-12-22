@@ -39,6 +39,10 @@ _Last checked against the code: 2026-12-21._
 ## 🔥 Immediate
 
 - [ ] Full visual QA on mobile and desktop
+- [ ] Guess Who: Daily Challenge score didn't save to the group list. Ask Sam
+      to check the Firestore rules and allow writes to the daily scores
+      (`rooms/daily-YYYYMMDD/scores`, plus `-hard`) and the 4-letter game
+      rooms (`rooms/ABCD`)
 - [ ] Guess Who: test the room code game and Daily Challenge on the live
       site with real phones. If starting a game fails, Sam needs to
       allow writes to the `rooms` collection in Firebase (Firestore rules)
