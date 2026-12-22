@@ -157,6 +157,10 @@
   .choice.mine { border-color: var(--brand); box-shadow: inset 0 0 0 2px var(--brand); }
   .choice.right { background: rgba(37,211,102,.18); border-color: var(--good); color: #eafff1; }
   .choice.wrong { background: rgba(255,90,102,.18); border-color: var(--bad); }
+  .modepick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 8px; }
+  .modepick button { background: #111a3a; border: 1px solid var(--rim); color: var(--ink); }
+  .modepick button[aria-pressed="true"] { background: var(--brand); border-color: #1a8bb0; color: #001022; }
+  .guessline { font-size: .85rem; }
   .score-big { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem, 16vw, 5rem); line-height: 1; margin: 4px 0; }
   .emoji-grid { font-size: 1.7rem; letter-spacing: 3px; line-height: 1.3; margin: 6px 0 12px; }
   @media (max-width: 640px) {
@@ -208,7 +212,9 @@
       <div class="mode">
         <h2>📅 Daily Challenge</h2>
         <p class="muted">10 classmates a day, the same photos for everyone. Text your score to the group.</p>
-        <button id="dailyBtn" class="big">Play today's photos</button>
+        <button id="dailyBtn" class="big">Easy: pick from 4 names</button>
+        <button id="dailyHardBtn" class="big secondary" style="margin-top:8px">Hard: type the name</button>
+        <p class="muted" style="margin:8px 0 0;font-size:.85rem">Easy and Hard use different photos, so you can play both.</p>
       </div>
 
       <div class="mode">
@@ -253,8 +259,16 @@
         <ul id="lobbyPeople" class="people"></ul>
       </div>
       <div class="section">
+        <h3 style="margin:0 0 4px">Mode</h3>
+        <div class="modepick">
+          <button id="modeEasyBtn" type="button" aria-pressed="true">Easy</button>
+          <button id="modeHardBtn" type="button" aria-pressed="false">Hard</button>
+        </div>
+        <p id="modeHelp" class="muted"></p>
+      </div>
+      <div class="section">
         <button id="startBtn" class="big">Start the game</button>
-        <p class="muted" style="margin-top:8px">Anyone can start once everyone's in. 10 photos, 15 seconds each.</p>
+        <p class="muted" style="margin-top:8px">Anyone can pick the mode or start once everyone's in.</p>
         <button id="lobbyLeaveBtn" class="secondary">Leave</button>
       </div>
     </section>
@@ -273,6 +287,10 @@
         <div id="photoMsg" class="muted" style="display:none"></div>
       </div>
       <div id="choices" class="choices"></div>
+      <div id="typeRow" class="row" style="display:none;margin-top:14px">
+        <input id="typeInput" type="text" maxlength="40" placeholder="First and last name" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your guess"/>
+        <button id="typeBtn">Guess</button>
+      </div>
       <div id="qStatus" class="msg muted" role="status"></div>
       <ul id="qPeople" class="people" style="margin-top:8px"></ul>
       <div class="section">
@@ -302,7 +320,7 @@
         <span id="shareMsg" class="muted" role="status"></span>
       </div>
       <div class="section">
-        <h3 style="margin:0 0 8px">Today's scores</h3>
+        <h3 id="dailyBoardTitle" style="margin:0 0 8px">Today's scores</h3>
         <ul id="dailyBoard" class="people"><li>Loading…</li></ul>
         <div id="dailyBoardMsg" class="msg bad"></div>
       </div>
@@ -366,7 +384,8 @@ const db  = getFirestore(app);
 // The saved yearbook photos (answer + page + crop) live here. Sam's old setup made them.
 const BANK = ['rooms', 'game1', 'rounds'];
 const PHOTOS_PER_GAME = 10;
-const ROOM_LIMIT_MS = 15000;   // time to answer in a friends game
+const ROOM_LIMIT_MS = 15000;   // time to answer in a friends game (Easy)
+const ROOM_HARD_LIMIT_MS = 25000; // more time to type in Hard
 const REVEAL_MS = 5000;        // how long the answer shows before the next photo
 const DAILY_EPOCH = '2026-12-21'; // Daily Challenge #1 (Eastern time)
 const TZ = 'America/New_York';
@@ -547,6 +566,68 @@ function renderChoices(photo, picked, revealed){
   });
 }
 
+/* =============== Hard mode: typed guesses =============== */
+// A typed guess is checked on its first and last word against the classmate's first and last name.
+// Capitals, extra spaces, accents and punctuation don't matter. Small typos are OK:
+// none for names of 3 letters or fewer, 1 wrong letter for 4 to 7 letters, 2 for 8 or more.
+// Jr, Sr, II, III and IV are ignored, and first and last can be typed in either order.
+const SUFFIXES = new Set(['jr', 'sr', 'ii', 'iii', 'iv']);
+const DAILY_HARD_PTS = { full: 3, last: 2, first: 1, miss: 0 };   // per photo in the Daily Challenge
+const ROOM_HARD_PTS  = { last: 60, first: 30 };                    // full name scores like Easy: 100 + speed bonus
+function nameWords(s){
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/-/g, ' ').replace(/[^a-z\s]/g, '').split(/\s+/).filter(w => w && !SUFFIXES.has(w));
+}
+// Letters added, dropped, changed, or two swapped (like "Micheal") each count as one typo.
+function editDistance(a, b){
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+function closeEnough(guessWord, realWord){
+  if (!guessWord || !realWord) return false;
+  const allowed = realWord.length <= 3 ? 0 : realWord.length <= 7 ? 1 : 2;
+  return editDistance(guessWord, realWord) <= allowed;
+}
+// Returns 'full', 'last', 'first' or 'miss'.
+function gradeTyped(answer, guess){
+  const a = nameWords(answer), g = nameWords(guess);
+  if (!a.length || !g.length) return 'miss';
+  const first = a[0], last = a.length > 1 ? a[a.length - 1] : null;
+  const g1 = g[0], g2 = g.length > 1 ? g[g.length - 1] : null;
+  if (!last) return (closeEnough(g1, first) || closeEnough(g2, first)) ? 'full' : 'miss';
+  if (g2 && ((closeEnough(g1, first) && closeEnough(g2, last)) || (closeEnough(g1, last) && closeEnough(g2, first)))) return 'full';
+  if (closeEnough(g1, last) || closeEnough(g2, last)) return 'last';
+  if (closeEnough(g1, first) || closeEnough(g2, first)) return 'first';
+  return 'miss';
+}
+const GRADE_TEXT = { full: 'Full name', last: 'Last name only', first: 'First name only', miss: 'Not this time' };
+window.__gradeTyped = gradeTyped; // handy for checking in the browser console
+
+let onType = null;
+function setAnswerMode(hard){
+  $('choices').style.display = hard ? 'none' : '';
+  $('typeRow').style.display = hard ? '' : 'none';
+}
+function resetTyped(){ $('typeInput').value = ''; }
+function lockTyped(locked, text){
+  $('typeInput').disabled = locked; $('typeBtn').disabled = locked;
+  if (text != null) $('typeInput').value = text;
+}
+function submitTyped(){
+  const g = cleanName($('typeInput').value).slice(0, 40);
+  if (!g) { $('typeInput').focus(); return; }
+  onType && onType(g);
+}
+$('typeBtn').addEventListener('click', submitTyped);
+$('typeInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitTyped(); });
+
 /* =============== Name =============== */
 let afterName = null;
 async function askName(then){
@@ -586,11 +667,14 @@ function goHome(){
   setUrl('');
   $('whoName').textContent = playerName || '?';
   $('homeMsg').textContent = '';
-  const st = readDailyState();
-  $('dailyBtn').textContent = (st && st.date === todayET() && st.done) ? "See today's score" : "Play today's photos";
+  const today = todayET();
+  const done = m => { const st = readDailyState(m); return st && st.date === today && st.done; };
+  $('dailyBtn').textContent = done('easy') ? "Easy: see today's score" : 'Easy: pick from 4 names';
+  $('dailyHardBtn').textContent = done('hard') ? "Hard: see today's score" : 'Hard: type the name';
   show('scrHome');
 }
-$('dailyBtn').addEventListener('click', () => needName(startDaily));
+$('dailyBtn').addEventListener('click', () => needName(() => startDaily('easy')));
+$('dailyHardBtn').addEventListener('click', () => needName(() => startDaily('hard')));
 $('createBtn').addEventListener('click', () => needName(createAndJoin));
 $('joinBtn').addEventListener('click', () => needName(() => joinRoom($('codeInput').value)));
 $('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinBtn').click(); });
@@ -599,58 +683,97 @@ $('loadingBackBtn').addEventListener('click', goHome);
 
 /* =====================================================================
    DAILY CHALLENGE: same 10 photos for everyone each day, no timer.
+   Easy = pick from 4 names. Hard = type the name, with partial points.
+   Easy and Hard use different photos so you can play both.
    ===================================================================== */
+const DAILY_MODES = {
+  easy: { store: 'gwDaily',     board: '',      max: PHOTOS_PER_GAME,     url: '?daily',      label: '' },
+  hard: { store: 'gwDailyHard', board: '-hard', max: PHOTOS_PER_GAME * 3, url: '?daily=hard', label: ' Hard' }
+};
 function todayET(){
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 function dayNumber(d){ return Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(DAILY_EPOCH + 'T00:00:00Z')) / 864e5) + 1; }
 function prevDay(d){ return new Date(Date.parse(d + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10); }
-function readDailyState(){ try { return JSON.parse(localStorage.getItem('gwDaily') || 'null'); } catch { return null; } }
-function saveDailyState(){ localStorage.setItem('gwDaily', JSON.stringify(daily.st)); }
-function dailyScoresRef(date){ return collection(db, 'rooms', 'daily-' + date.replace(/-/g, ''), 'scores'); }
+function readDailyState(mode){ try { return JSON.parse(localStorage.getItem(DAILY_MODES[mode].store) || 'null'); } catch { return null; } }
+function saveDailyState(){ localStorage.setItem(DAILY_MODES[daily.mode].store, JSON.stringify(daily.st)); }
+function dailyScoresRef(date, mode){ return collection(db, 'rooms', 'daily-' + date.replace(/-/g, '') + DAILY_MODES[mode].board, 'scores'); }
+function dailyPhotos(bank, date, mode){
+  const easy = buildPhotos(bank, seededRandom('weha-daily-' + date), PHOTOS_PER_GAME);
+  if (mode === 'easy') return easy;
+  const used = new Set(easy.map(p => nameKey(p.choices[p.correct])));
+  const rest = bank.filter(r => !used.has(nameKey(r.answer)));
+  return buildPhotos(rest.length >= PHOTOS_PER_GAME * 2 ? rest : bank, seededRandom('weha-daily-hard-' + date), PHOTOS_PER_GAME);
+}
 
-let daily = null;   // { date, photos, st: { date, picks:[index], done, streak } }
+let daily = null;   // { mode, date, photos, st: { date, picks:[index or typed text], done, streak, posted } }
 let unsubBoard = null;
 
-async function startDaily(){
+async function startDaily(mode){
+  mode = mode === 'hard' ? 'hard' : 'easy';
   loading('Getting today\'s photos…');
   let bank;
   try { bank = await loadBank(); }
   catch { loading("Couldn't load the photos. Check your connection and try again.", true); return; }
-  setUrl('?daily');
+  setUrl(DAILY_MODES[mode].url);
   const date = todayET();
-  const photos = buildPhotos(bank, seededRandom('weha-daily-' + date), PHOTOS_PER_GAME);
-  let st = readDailyState();
+  const photos = dailyPhotos(bank, date, mode);
+  let st = readDailyState(mode);
   if (!st || st.date !== date || !Array.isArray(st.picks)) st = { date, picks: [], done: false };
-  daily = { date, photos, st };
+  daily = { mode, date, photos, st };
   if (st.done || st.picks.length >= photos.length) { finishDaily(); return; }
   dailyQuestion(false);
 }
-function dailyScore(){ return daily.st.picks.filter((p, i) => p === daily.photos[i].correct).length; }
+function dailyResult(i){
+  const p = daily.photos[i], pick = daily.st.picks[i];
+  if (daily.mode === 'hard') return gradeTyped(p.choices[p.correct], pick);
+  return pick === p.correct ? 'full' : 'miss';
+}
+function dailyScore(){
+  let s = 0;
+  daily.st.picks.forEach((_, i) => { const r = dailyResult(i); s += daily.mode === 'hard' ? DAILY_HARD_PTS[r] : (r === 'full' ? 1 : 0); });
+  return s;
+}
 function dailyQuestion(revealed){
-  const { photos, st } = daily;
+  const { photos, st, mode } = daily;
+  const hard = mode === 'hard';
   const i = revealed ? st.picks.length - 1 : st.picks.length;
   const photo = photos[i];
+  const name = photo.choices[photo.correct];
   $('qProgress').textContent = `Photo ${i + 1} of ${photos.length}`;
   $('qTimer').style.display = 'none';
-  $('qScore').textContent = `${dailyScore()} right`;
+  $('qScore').textContent = hard ? `${dailyScore()} pts` : `${dailyScore()} right`;
   $('qPeople').innerHTML = '';
+  setAnswerMode(hard);
   if (!revealed) { showPhoto(photo); preload(photos[i + 1]); }
-  const picked = revealed ? st.picks[i] : null;
-  renderChoices(photo, picked, revealed);
+  if (hard) {
+    if (revealed) lockTyped(true, st.picks[i]); else { resetTyped(); lockTyped(false); }
+  } else {
+    renderChoices(photo, revealed ? st.picks[i] : null, revealed);
+  }
   if (revealed) {
-    const ok = picked === photo.correct;
-    $('qStatus').innerHTML = ok ? '<span class="good">✔ Got it.</span>' : `<span class="bad">✖ That was ${escapeHtml(photo.choices[photo.correct])}.</span>`;
+    const r = dailyResult(i);
+    if (!hard) {
+      $('qStatus').innerHTML = r === 'full' ? '<span class="good">✔ Got it.</span>' : `<span class="bad">✖ That was ${escapeHtml(name)}.</span>`;
+    } else if (r === 'full') {
+      $('qStatus').innerHTML = `<span class="good">✔ ${escapeHtml(name)}. Full name, +3.</span>`;
+    } else if (r === 'miss') {
+      $('qStatus').innerHTML = `<span class="bad">✖ That was ${escapeHtml(name)}.</span>`;
+    } else {
+      $('qStatus').innerHTML = `🟨 ${GRADE_TEXT[r]}, +${DAILY_HARD_PTS[r]}. It was <strong>${escapeHtml(name)}</strong>.`;
+    }
     $('nextBtn').style.display = '';
     $('nextBtn').textContent = i + 1 >= photos.length ? 'See my score' : 'Next photo';
   } else {
-    $('qStatus').textContent = 'Who is this?';
+    $('qStatus').textContent = hard ? 'Who is this? Type their first and last name.' : 'Who is this?';
     $('nextBtn').style.display = 'none';
   }
-  onPick = idx => {
+  const record = v => {
     if (revealed || daily.st.picks.length !== i) return;
-    daily.st.picks.push(idx); saveDailyState(); dailyQuestion(true);
+    daily.st.picks.push(v); saveDailyState(); dailyQuestion(true);
   };
+  onPick = hard ? null : record;
+  onType = hard ? record : null;
   show('scrQuestion');
 }
 $('nextBtn').addEventListener('click', () => {
@@ -659,12 +782,13 @@ $('nextBtn').addEventListener('click', () => {
 });
 
 function dailyGrid(){
-  const cells = daily.st.picks.map((p, i) => p === daily.photos[i].correct ? '🟩' : '🟥');
+  const cells = daily.st.picks.map((_, i) => ({ full: '🟩', last: '🟨', first: '🟨', miss: '🟥' })[dailyResult(i)]);
   const rows = []; for (let i = 0; i < cells.length; i += 5) rows.push(cells.slice(i, i + 5).join(''));
   return rows;
 }
 function finishDaily(){
-  const { date, photos, st } = daily;
+  const { date, photos, st, mode } = daily;
+  const M = DAILY_MODES[mode];
   const score = dailyScore();
   if (!st.done) {
     st.done = true;
@@ -675,35 +799,37 @@ function finishDaily(){
     saveDailyState();
   }
   if (!st.posted) {
-    setDoc(doc(dailyScoresRef(date), playerId), { name: playerName, score, of: photos.length, grid: dailyGrid().join(''), at: serverTimestamp() })
+    setDoc(doc(dailyScoresRef(date, mode), playerId), { name: playerName, score, of: M.max, grid: dailyGrid().join(''), at: serverTimestamp() })
       .then(() => { st.posted = true; saveDailyState(); })
       .catch(() => { $('dailyBoardMsg').textContent = "Your score didn't save to the group list. It's still on this phone."; });
   }
-  $('dailyTitle').textContent = `Daily Challenge #${dayNumber(date)}`;
-  $('dailyScore').textContent = `${score}/${photos.length}`;
+  $('dailyTitle').textContent = `Daily Challenge #${dayNumber(date)}${M.label}`;
+  $('dailyScore').textContent = `${score}/${M.max}`;
   $('dailyGrid').innerHTML = dailyGrid().join('<br>');
   $('dailyStreak').textContent = st.streak > 1 ? `🔥 ${st.streak} days in a row` : '';
   $('shareMsg').textContent = '';
   $('dailyBoardMsg').textContent = '';
+  $('dailyBoardTitle').textContent = mode === 'hard' ? "Today's Hard scores" : "Today's scores";
   if (unsubBoard) unsubBoard();
-  unsubBoard = onSnapshot(dailyScoresRef(date), qs => {
+  unsubBoard = onSnapshot(dailyScoresRef(date, mode), qs => {
     const list = []; qs.forEach(d => list.push({ id: d.id, ...d.data() }));
     list.sort((a, b) => (b.score || 0) - (a.score || 0) || tsMs(a.at) - tsMs(b.at));
     $('dailyBoard').innerHTML = list.length
-      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(p.name || 'Player')}<span class="mini">${escapeHtml(p.grid || '')}</span></span><strong>${p.score || 0}/${p.of || PHOTOS_PER_GAME}</strong></li>`).join('')
+      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(p.name || 'Player')}<span class="mini">${escapeHtml(p.grid || '')}</span></span><strong>${p.score || 0}/${p.of || M.max}</strong></li>`).join('')
       : '<li>No scores yet today.</li>';
   }, () => { $('dailyBoardMsg').textContent = "Couldn't load today's scores."; });
-  setUrl('?daily');
+  setUrl(M.url);
   show('scrDaily');
 }
 function dailyShareText(){
-  const lines = [`WeHa Guess Who #${dayNumber(daily.date)}: ${dailyScore()}/${daily.photos.length}`, ...dailyGrid()];
+  const M = DAILY_MODES[daily.mode];
+  const lines = [`WeHa Guess Who #${dayNumber(daily.date)}${M.label}: ${dailyScore()}/${M.max}`, ...dailyGrid()];
   if (daily.st.streak > 1) lines.push(`🔥 ${daily.st.streak} days in a row`);
   return lines.join('\n');
 }
 $('shareBtn').addEventListener('click', () => {
   if (!daily) return;
-  shareOrCopy(dailyShareText(), `${location.origin}${location.pathname}?daily`, $('shareMsg'));
+  shareOrCopy(dailyShareText(), `${location.origin}${location.pathname}${DAILY_MODES[daily.mode].url}`, $('shareMsg'));
 });
 $('dailyHomeBtn').addEventListener('click', () => { if (unsubBoard) { unsubBoard(); unsubBoard = null; } goHome(); });
 
@@ -719,7 +845,9 @@ const serverNow = () => Date.now() + clockOffset;
 
 function randomCode(){ let s = ''; for (let i = 0; i < 4; i++) s += CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]; return s; }
 
-async function createRoom(){
+const limitFor = mode => mode === 'hard' ? ROOM_HARD_LIMIT_MS : ROOM_LIMIT_MS;
+async function createRoom(mode){
+  mode = mode === 'hard' ? 'hard' : 'easy';
   const bank = await loadBank();
   const photos = buildPhotos(bank, Math.random, PHOTOS_PER_GAME);
   for (let i = 0; i < 8; i++) {
@@ -727,8 +855,8 @@ async function createRoom(){
     const ref = doc(db, 'rooms', code);
     if ((await getDoc(ref)).exists()) continue;
     await setDoc(ref, {
-      code, createdAt: serverTimestamp(), status: 'lobby', photos, idx: 0,
-      endsAt: 0, revealUntil: 0, limitMs: ROOM_LIMIT_MS, players: {}, answers: {}, scored: {}
+      code, createdAt: serverTimestamp(), status: 'lobby', mode, photos, idx: 0,
+      endsAt: 0, revealUntil: 0, limitMs: limitFor(mode), players: {}, answers: {}, scored: {}
     });
     return code;
   }
@@ -801,6 +929,12 @@ function renderRoom(){
     $('lobbyCode').textContent = roomCode;
     $('lobbyCount').textContent = list.length;
     $('lobbyPeople').innerHTML = peopleHtml(list, () => '✅');
+    const hardRoom = r.mode === 'hard';
+    $('modeEasyBtn').setAttribute('aria-pressed', String(!hardRoom));
+    $('modeHardBtn').setAttribute('aria-pressed', String(hardRoom));
+    $('modeHelp').textContent = hardRoom
+      ? 'Type the name, 25 seconds a photo. Full name: 100 points plus up to 50 for speed. Last name only: 60. First name only: 30. Small typos are OK.'
+      : 'Pick from 4 names, 15 seconds a photo. Right answer: 100 points plus up to 50 for speed.';
     show('scrLobby');
     return;
   }
@@ -817,40 +951,50 @@ function renderRoom(){
   const ans = (r.answers && r.answers[key]) || {};
   const revealed = r.status === 'reveal';
   const mine = ans[playerId];
-  $('qProgress').textContent = `Photo ${r.idx + 1} of ${r.photos.length}`;
+  const hard = r.mode === 'hard';
+  const name = photo.choices[photo.correct];
+  $('qProgress').textContent = `Photo ${r.idx + 1} of ${r.photos.length}${hard ? ' (Hard)' : ''}`;
   $('qTimer').style.display = revealed ? 'none' : '';
   $('qScore').textContent = `${(r.players?.[playerId]?.score) || 0} pts`;
   $('nextBtn').style.display = 'none';
-  if ($('canvas').dataset.photo !== roomCode + key) { $('canvas').dataset.photo = roomCode + key; showPhoto(photo); preload(r.photos[r.idx + 1]); }
-  renderChoices(photo, mine ? mine.c : null, revealed);
-  onPick = i => answer(i);
+  if ($('canvas').dataset.photo !== roomCode + key) { $('canvas').dataset.photo = roomCode + key; showPhoto(photo); preload(r.photos[r.idx + 1]); resetTyped(); }
+  setAnswerMode(hard);
+  if (hard) { lockTyped(!!mine || revealed, mine ? mine.g : null); onType = g => answer({ g }); onPick = null; }
+  else { renderChoices(photo, mine ? mine.c : null, revealed); onPick = i => answer({ c: i }); onType = null; }
   const answered = list.filter(p => ans[p.id]).length;
   if (!revealed) {
-    $('qStatus').textContent = mine ? `Locked in. Waiting on the others (${answered} of ${list.length} in).` : 'Who is this? Faster right answers get more points.';
+    $('qStatus').textContent = mine ? `Locked in. Waiting on the others (${answered} of ${list.length} in).`
+      : (hard ? 'Who is this? Type their first and last name.' : 'Who is this? Faster right answers get more points.');
     $('qPeople').innerHTML = peopleHtml(list, p => ans[p.id] ? '✅' : '…');
   } else {
     const pts = (r.scored && r.scored[key]) || {};
-    $('qStatus').innerHTML = `It was <strong>${escapeHtml(photo.choices[photo.correct])}</strong>. Next photo in a few seconds.`;
+    $('qStatus').innerHTML = `It was <strong>${escapeHtml(name)}</strong>. Next photo in a few seconds.`;
     $('qPeople').innerHTML = peopleHtml(list, p => {
       const a = ans[p.id];
       const got = pts[p.id] || 0;
       const mark = !a ? '<span class="muted">no answer</span>' : (got ? `<span class="good">+${got}</span>` : '<span class="bad">✖</span>');
-      return `${mark} &nbsp;<strong>${p.score || 0}</strong>`;
+      const typed = hard && a && a.g ? `<span class="mini guessline muted">“${escapeHtml(a.g)}”</span>` : '';
+      return `${typed}${mark} &nbsp;<strong>${p.score || 0}</strong>`;
     });
   }
   show('scrQuestion');
   tick();
 }
 
-async function answer(i){
+// pick is { c: choice index } in Easy or { g: typed text } in Hard
+async function answer(pick){
   const r = room; if (!r || r.status !== 'question') return;
   const key = 'q' + r.idx;
   if (r.answers?.[key]?.[playerId]) return;
   const left = Math.max(0, (r.endsAt || 0) - serverNow());
   if (left <= 0) return;
-  renderChoices(r.photos[r.idx], i, false);
-  try { await updateDoc(roomRef, { [`answers.${key}.${playerId}`]: { c: i, left } }); }
-  catch (e) { console.warn(e); $('qStatus').textContent = "Your answer didn't go through. Tap it again."; renderChoices(r.photos[r.idx], null, false); }
+  const hard = r.mode === 'hard';
+  if (hard) lockTyped(true); else renderChoices(r.photos[r.idx], pick.c, false);
+  try { await updateDoc(roomRef, { [`answers.${key}.${playerId}`]: { ...pick, left } }); }
+  catch (e) {
+    console.warn(e); $('qStatus').textContent = "Your answer didn't go through. Try again.";
+    if (hard) lockTyped(false); else renderChoices(r.photos[r.idx], null, false);
+  }
 }
 
 function tick(){
@@ -890,7 +1034,8 @@ function maybeAdvance(){
       const upd = { status: 'reveal', revealUntil: now + REVEAL_MS };
       for (const [id, a] of Object.entries(ans)) {
         if (!d.players || !d.players[id]) continue;
-        const p = a.c === photo.correct ? 100 + Math.round(50 * Math.min(1, Math.max(0, (a.left || 0) / limit))) : 0;
+        const grade = d.mode === 'hard' ? gradeTyped(photo.choices[photo.correct], a.g) : (a.c === photo.correct ? 'full' : 'miss');
+        const p = grade === 'full' ? 100 + Math.round(50 * Math.min(1, Math.max(0, (a.left || 0) / limit))) : (d.mode === 'hard' ? (ROOM_HARD_PTS[grade] || 0) : 0);
         pts[id] = p;
         if (p) upd[`players.${id}.score`] = (d.players[id].score || 0) + p;
       }
@@ -912,7 +1057,8 @@ $('startBtn').addEventListener('click', async () => {
       const s = await tx.get(roomRef);
       const d = s.data();
       if (!d || d.status !== 'lobby') return;
-      tx.update(roomRef, { status: 'question', idx: 0, endsAt: serverNow() + (d.limitMs || ROOM_LIMIT_MS) });
+      const limit = limitFor(d.mode);
+      tx.update(roomRef, { status: 'question', idx: 0, limitMs: limit, endsAt: serverNow() + limit });
     });
   } catch (e) { console.warn(e); }
   $('startBtn').disabled = false;
@@ -927,7 +1073,7 @@ $('againBtn').addEventListener('click', async () => {
   $('againBtn').disabled = true;
   $('doneMsg').textContent = 'Setting up the next game…';
   try {
-    const code = await createRoom();
+    const code = await createRoom(room && room.mode);
     let target = code;
     await runTransaction(db, async tx => {
       const d = (await tx.get(roomRef)).data() || {};
@@ -937,13 +1083,19 @@ $('againBtn').addEventListener('click', async () => {
     if (followed !== target) { followed = target; joinRoom(target); }
   } catch (e) { console.warn(e); $('doneMsg').textContent = "Couldn't start another game. Try again."; $('againBtn').disabled = false; }
 });
+async function pickRoomMode(mode){
+  if (!roomRef || !room || room.status !== 'lobby' || room.mode === mode) return;
+  try { await updateDoc(roomRef, { mode, limitMs: limitFor(mode) }); } catch (e) { console.warn(e); }
+}
+$('modeEasyBtn').addEventListener('click', () => pickRoomMode('easy'));
+$('modeHardBtn').addEventListener('click', () => pickRoomMode('hard'));
 $('lobbyLeaveBtn').addEventListener('click', goHome);
 $('doneLeaveBtn').addEventListener('click', goHome);
 
 /* =============== Start up =============== */
 const isDev = params.has('dev');
 if (params.get('room')) needName(() => joinRoom(params.get('room')));
-else if (params.has('daily')) needName(startDaily);
+else if (params.has('daily')) needName(() => startDaily(params.get('daily')));
 else if (!playerName) askName(goHome);
 else goHome();
 

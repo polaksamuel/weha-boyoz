@@ -31,7 +31,8 @@ _Last checked against the code: 2026-12-21._
 - [x] Roc gets Toilet Bowl Champ + Ringless badges (cards can show several), and replaces Nee in Hall of Wingmasters 2026
 - [x] Guess Who rebuilt in play.html: a room code game anyone can start
       (no admin page needed) and a Daily Challenge with a shareable,
-      Wordle-style score. Uses the photos already saved in Firebase
+      Wordle-style score. Both have Easy (pick from 4 names) and Hard (type
+      the name, partial points). Uses the photos already saved in Firebase
 
 ---
 
@@ -42,7 +43,9 @@ _Last checked against the code: 2026-12-21._
       site with real phones. If starting a game fails, Sam needs to
       allow writes to the `rooms` collection in Firebase (Firestore rules)
 - [ ] Guess Who: spot-check the saved photos. Some crops show yearbook
-      quotes or the page edge, and a few may show the printed name
+      quotes or the page edge, and a few may show the printed name. About 17
+      saved names aren't a plain first and last name (one word, a middle name,
+      or 4 to 5 words: r228, r289), which matters for Hard mode
 
 ---
 
