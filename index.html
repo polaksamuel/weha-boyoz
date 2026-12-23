@@ -22,6 +22,7 @@
     --ink: #f0f4ff;
     --muted: #8896b3;
     --accent: #f97316;
+    --accent-rgb: 249, 115, 22; /* --accent as r, g, b, for see-through hover tints */
     --gold: #fbbf24;
     --player-shmoo: #3b82f6;
     --player-mittsy: #22c55e;
@@ -79,26 +80,26 @@
   }
 
   .nav-links a {
-    padding: 7px 14px;
+    padding: 0 14px;
     border-radius: 999px;
     border: 1px solid var(--border);
     color: var(--muted);
     font-size: 0.82rem;
     font-weight: 600;
     transition: color 0.2s, border-color 0.2s, background 0.2s;
-    min-height: 34px;
+    min-height: 44px;
     display: inline-flex; align-items: center;
   }
 
   .nav-links a:hover {
     color: var(--accent);
-    border-color: rgba(249, 115, 22, 0.45);
-    background: rgba(249, 115, 22, 0.08);
+    border-color: rgba(var(--accent-rgb), 0.45);
+    background: rgba(var(--accent-rgb), 0.08);
   }
 
   .nav-links a.active {
     color: var(--accent);
-    border-color: rgba(249, 115, 22, 0.45);
+    border-color: rgba(var(--accent-rgb), 0.45);
   }
 
   .hamburger {
@@ -142,7 +143,7 @@
 
   .mobile-menu a:hover {
     color: var(--accent);
-    background: rgba(249, 115, 22, 0.08);
+    background: rgba(var(--accent-rgb), 0.08);
   }
 
   /* ── HERO ─────────────────────────────────────────── */
@@ -346,8 +347,8 @@
     transition: background 0.18s, border-color 0.18s, transform 0.15s;
   }
   .quiz-option:hover {
-    background: rgba(249,115,22,0.1);
-    border-color: rgba(249,115,22,0.4);
+    background: rgba(var(--accent-rgb), 0.1);
+    border-color: rgba(var(--accent-rgb), 0.4);
     transform: translateX(4px);
   }
 
@@ -559,6 +560,50 @@
 
   .stats-table tbody tr:last-child td { border-bottom: none; }
 
+  /* Phones: each row becomes a small card, column names shown as labels */
+  @media (max-width: 640px) {
+    .stats-table thead { display: none; }
+    .stats-table,
+    .stats-table tbody,
+    .stats-table tr,
+    .stats-table td { display: block; width: 100%; }
+
+    .stats-table tbody tr {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px 14px;
+      margin-bottom: 10px;
+    }
+    .stats-table tbody tr:last-child { margin-bottom: 0; }
+
+    .stats-table tbody td,
+    .stats-table tbody tr:last-child td {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding: 9px 0;
+      text-align: right;
+      overflow-wrap: anywhere;
+      border-bottom: 1px solid var(--border);
+    }
+    .stats-table tbody tr td:last-child { border-bottom: none; }
+
+    .stats-table tbody td::before {
+      content: attr(data-label);
+      flex: 0 1 50%;
+      text-align: left;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .stats-table tbody tr:hover td { background: none; }
+  }
+
   /* ── JUMP-TO CHIPS ───────────────────────────────── */
   .jump-to {
     display: flex;
@@ -571,7 +616,7 @@
   }
 
   .jump-to a {
-    padding: 8px 16px;
+    padding: 0 16px;
     border-radius: 999px;
     border: 1px solid var(--border);
     color: var(--muted);
@@ -579,15 +624,15 @@
     font-weight: 600;
     transition: color 0.2s, border-color 0.2s, background 0.2s;
     text-decoration: none;
-    min-height: 34px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
   }
 
   .jump-to a:hover {
     color: var(--accent);
-    border-color: rgba(249, 115, 22, 0.45);
-    background: rgba(249, 115, 22, 0.08);
+    border-color: rgba(var(--accent-rgb), 0.45);
+    background: rgba(var(--accent-rgb), 0.08);
   }
 
   html[data-theme="light"] .jump-to a {
@@ -597,8 +642,8 @@
 
   html[data-theme="light"] .jump-to a:hover {
     color: var(--accent);
-    border-color: rgba(200,16,46,0.35);
-    background: rgba(200,16,46,0.08);
+    border-color: rgba(var(--accent-rgb), 0.35);
+    background: rgba(var(--accent-rgb), 0.08);
   }
 
   /* ── FOOTER ───────────────────────────────────────── */
@@ -645,8 +690,8 @@
   }
 
   .theme-toggle:hover {
-    background: rgba(249,115,22,0.08);
-    border-color: rgba(249,115,22,0.45);
+    background: rgba(var(--accent-rgb), 0.08);
+    border-color: rgba(var(--accent-rgb), 0.45);
   }
 
   /* ── LIGHT MODE ───────────────────────────────── */
@@ -658,6 +703,7 @@
     --ink: #0D1117;
     --muted: #7A4F1A;
     --accent: #C8102E;
+    --accent-rgb: 200, 16, 46;
     --gold: #B8730A;
     --nav-bg: rgba(184,115,42,0.95);
   }
@@ -776,7 +822,7 @@
 <!-- HERO -->
 <header class="hero" id="top">
   <div class="hero-inner container">
-    <span class="hero-eyebrow">🏀 Fantasy League · Est. 2017</span>
+    <span class="hero-eyebrow">🏀 Fantasy League · Est. 2014</span>
     <h1 class="hero-title">WeHa 07 Boyoz</h1>
     <p class="hero-sub">Pseudoscience Center</p>
     <div class="cta">
@@ -837,28 +883,28 @@
             </thead>
             <tbody>
               <tr>
-                <td><strong>Dmac</strong></td>
-                <td>2024</td>
-                <td>All</td>
-                <td>99</td>
-                <td>0</td>
-                <td>A+</td>
+                <td data-label="Wingmaster"><strong>Dmac</strong></td>
+                <td data-label="Year">2024</td>
+                <td data-label="# Wings Eaten">All</td>
+                <td data-label="Dairy Consumption">99</td>
+                <td data-label="Shame Level">0</td>
+                <td data-label="Answers to Sean 'Mittsy' Evans">A+</td>
               </tr>
               <tr>
-                <td><strong>A-Train</strong></td>
-                <td>2025</td>
-                <td>All</td>
-                <td style="color:var(--accent);font-weight:700">GALLONS</td>
-                <td style="color:var(--accent);font-weight:700">MAX</td>
-                <td>C - Bad at yearbook game</td>
+                <td data-label="Wingmaster"><strong>A-Train</strong></td>
+                <td data-label="Year">2025</td>
+                <td data-label="# Wings Eaten">All</td>
+                <td data-label="Dairy Consumption" style="color:var(--accent);font-weight:700">GALLONS</td>
+                <td data-label="Shame Level" style="color:var(--accent);font-weight:700">MAX</td>
+                <td data-label="Answers to Sean 'Mittsy' Evans">C - Bad at yearbook game</td>
               </tr>
               <tr>
-                <td><strong>Roc</strong></td>
-                <td>2026</td>
-                <td>All</td>
-                <td>Only for Da Bomb</td>
-                <td>No shame no game</td>
-                <td>A</td>
+                <td data-label="Wingmaster"><strong>Roc</strong></td>
+                <td data-label="Year">2026</td>
+                <td data-label="# Wings Eaten">All</td>
+                <td data-label="Dairy Consumption">Only for Da Bomb</td>
+                <td data-label="Shame Level">No shame no game</td>
+                <td data-label="Answers to Sean 'Mittsy' Evans">A</td>
               </tr>
             </tbody>
           </table>
@@ -943,22 +989,34 @@
   ];
 
   /* ── Player roster ──────────────────────────────── */
+  // badges: only the hand-typed ones (like "toilet"). "champion" and
+  // "ringless" are worked out from HISTORY below.
   const PLAYERS = [
     { key: "shmoo",  name: "Shmoo",   historyKey: "Shmoo",   color: "#3b82f6", img: "images/players/shmoo.jpg",    imgAlt: "Shmoo",  badges: [] },
-    { key: "mittsy", name: "Mittsy",  historyKey: "Mittsy",  color: "#22c55e", img: "images/players/Mr_Mitt.png",  imgAlt: "Mittsy", badges: ["champion"] },
+    { key: "mittsy", name: "Mittsy",  historyKey: "Mittsy",  color: "#22c55e", img: "images/players/Mr_Mitt.png",  imgAlt: "Mittsy", badges: [] },
     { key: "atrain", name: "A-Train", historyKey: "A-Train", color: "#f97316", img: "images/players/train.jpeg",   imgAlt: "A-Train",badges: [] },
     { key: "dmac",   name: "Dmac",    historyKey: "Dmac",    color: "#ef4444", img: "images/players/dmac.jpg",     imgAlt: "Dmac",   badges: [] },
     { key: "pjv",    name: "PJV",     historyKey: "PJV",     color: "#a855f7", img: "images/players/PJV.png",      imgAlt: "PJV",    badges: [] },
-    { key: "roc",    name: "Roc",     historyKey: "Roc",     color: "#06b6d4", img: "images/players/roc.jpg",      imgAlt: "Roc",    badges: ["toilet", "ringless"] },
+    { key: "roc",    name: "Roc",     historyKey: "Roc",     color: "#06b6d4", img: "images/players/roc.jpg",      imgAlt: "Roc",    badges: ["toilet"] },
     { key: "sco",    name: "Sco",     historyKey: "Sco",     color: "#ec4899", img: "images/players/scott.jpg",    imgAlt: "Sco",    badges: [] },
     { key: "nee",    name: "Nee",     historyKey: "Nee",     color: "#84cc16", img: "images/players/nee.jpg",      imgAlt: "Nee",    badges: [] },
-    { key: "streim", name: "Streim",  historyKey: "Streim",  color: "#f59e0b", img: "images/players/streim.jpeg",  imgAlt: "Streim", badges: ["ringless"] },
+    { key: "streim", name: "Streim",  historyKey: "Streim",  color: "#f59e0b", img: "images/players/streim.jpeg",  imgAlt: "Streim", badges: [] },
     { key: "leikin", name: "Leikin",  historyKey: "Leikin",  color: "#64748b", img: "images/players/A_Leikin.png", imgAlt: "Leikin", badges: [] },
   ];
 
   /* ── The League grid ────────────────────────────── */
   const titleCounts = {};
   HISTORY.forEach(r => { titleCounts[r.champion] = (titleCounts[r.champion] || 0) + 1; });
+
+  // Champion = winner of the most recent season; Ringless = never won it.
+  const latestSeason = HISTORY.reduce((a, b) => (b.season > a.season ? b : a));
+  function playerBadges(p) {
+    return [
+      ...(p.historyKey === latestSeason.champion ? ['champion'] : []),
+      ...p.badges,
+      ...(titleCounts[p.historyKey] ? [] : ['ringless']),
+    ];
+  }
 
   function renderLeague() {
     const grid = document.getElementById('league-grid');
@@ -977,8 +1035,9 @@
         toilet:   '🚽 Toilet Bowl Champ',
         ringless: '💍 Ringless',
       };
-      const badgeHtml = p.badges.length
-        ? `<div class="player-badges">${p.badges.map(b =>
+      const badges = playerBadges(p);
+      const badgeHtml = badges.length
+        ? `<div class="player-badges">${badges.map(b =>
             `<div class="player-badge ${b}">${badgeLabels[b]}</div>`).join('')}</div>`
         : '';
 
