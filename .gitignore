@@ -1,2 +1,5 @@
 # Local secrets (ESPN cookies for scripts/fetch_espn.py). Never commit these.
 .env
+
+# Python leftovers from running scripts/
+__pycache__/
