@@ -48,6 +48,9 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       (images/og-image.png, basketball + league name, no photos or names)
       and a basketball icon (favicon.svg, favicon.ico, apple-touch-icon.png).
       PROJECT_PLAN 1.9 (Dec 23)
+- [x] Titles leaderboard at the top of Hall of Champions: titles, finals
+      trips and runner-up finishes per manager, worked out from HISTORY
+      (updates itself when a season is added). PROJECT_PLAN 2.5 (Dec 23)
 
 ---
 
