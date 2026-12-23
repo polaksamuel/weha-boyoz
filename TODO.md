@@ -54,6 +54,11 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
 - [x] Titles leaderboard at the top of Hall of Champions: titles, finals
       trips and runner-up finishes per manager, worked out from HISTORY
       (updates itself when a season is added). PROJECT_PLAN 2.5 (Dec 23)
+- [x] Guess Who: a last name that's spelled further off but sounds right
+      (same first letter, at most 3 letters off) is "close". Alone it scores
+      like a first name; with the right first name it scores like a last name.
+      Same top score and share text. Tested against all 337 saved names.
+      PROJECT_PLAN 1.11 (Dec 23)
 
 ---
 

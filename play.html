@@ -651,9 +651,11 @@ function renderChoices(photo, picked, revealed){
 // Capitals, extra spaces, accents and punctuation don't matter. Small typos are OK:
 // none for names of 3 letters or fewer, 1 wrong letter for 4 to 7 letters, 2 for 8 or more.
 // Jr, Sr, II, III and IV are ignored, and first and last can be typed in either order.
+// A last name that's further off but sounds the same ("Orzek" for "Orzech") is "close" and earns less:
+// on its own it scores like a first name, and with the right first name it scores like a last name.
 const SUFFIXES = new Set(['jr', 'sr', 'ii', 'iii', 'iv']);
-const DAILY_HARD_PTS = { secret: 6, full: 3, last: 2, first: 1, miss: 0 };   // per photo in the Daily Challenge
-const ROOM_HARD_PTS  = { last: 60, first: 30 };                    // full name scores like Easy: 100 + speed bonus; a secret nickname doubles it
+const DAILY_HARD_PTS = { secret: 6, full: 3, last: 2, nearfull: 2, first: 1, close: 1, miss: 0 };   // per photo in the Daily Challenge
+const ROOM_HARD_PTS  = { last: 60, nearfull: 60, first: 30, close: 30 };                    // full name scores like Easy: 100 + speed bonus; a secret nickname doubles it
 // Short first names that don't start the same way as the full one. Others, like Kim for Kimberly, are matched by how they start.
 const SHORT_NAMES = { mike: 'michael', bob: 'robert', bobby: 'robert', bill: 'william', billy: 'william', jim: 'james',
   jimmy: 'james', jack: 'john', liz: 'elizabeth', beth: 'elizabeth', betsy: 'elizabeth', kate: 'katherine', katie: 'katherine',
@@ -681,6 +683,18 @@ function closeEnough(guessWord, realWord){
   const allowed = realWord.length <= 3 ? 0 : realWord.length <= 7 ? 1 : 2;
   return editDistance(guessWord, realWord) <= allowed;
 }
+// How a name sounds, roughly: c/k/ck/ch, ph/f, s/z, y/i, double letters and vowel spellings all read the same.
+function soundKey(w){
+  return w.replace(/ph/g, 'f').replace(/ck|ch|q/g, 'k').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/z/g, 's')
+    .replace(/x/g, 'ks').replace(/([bdfgjklmnprstvwx])h/g, '$1').replace(/y/g, 'i').replace(/(.)\1+/g, '$1')
+    .replace(/(?!^)[aeiou]+/g, 'a').replace(/a$/, '');
+}
+// A close last name: 5 letters or more, typed with at least 4, same first letter, at most 3 letters off, and sounds the same.
+// Tested against every saved name: only two pairs of real last names that sound alike count as close to each other.
+function closeLast(guessWord, realWord){
+  if (!guessWord || !realWord || realWord.length < 5 || guessWord.length < 4 || guessWord[0] !== realWord[0]) return false;
+  return editDistance(guessWord, realWord) <= 3 && soundKey(guessWord) === soundKey(realWord);
+}
 // A first name counts if it's close, if one starts the other (Kim, Kimberly), or it's a known short name (Mike, Michael).
 function firstMatches(g, real){
   if (!g || !real) return false;
@@ -688,7 +702,7 @@ function firstMatches(g, real){
   if (g.length >= 3 && real.length >= 3 && (real.startsWith(g) || g.startsWith(real))) return true;
   return SHORT_NAMES[g] === real || SHORT_NAMES[real] === g || (SHORT_NAMES[g] && SHORT_NAMES[g] === SHORT_NAMES[real]);
 }
-// Returns 'full', 'last', 'first' or 'miss'.
+// Returns 'full', 'last', 'nearfull' (first name plus a close last name), 'first', 'close' (close last name only) or 'miss'.
 function gradeTyped(answer, guess){
   const a = nameWords(answer), g = nameWords(guess);
   if (!a.length || !g.length) return 'miss';
@@ -697,7 +711,9 @@ function gradeTyped(answer, guess){
   if (!last) return (closeEnough(g1, first) || closeEnough(g2, first)) ? 'full' : 'miss';
   if (g2 && ((firstMatches(g1, first) && closeEnough(g2, last)) || (closeEnough(g1, last) && firstMatches(g2, first)))) return 'full';
   if (closeEnough(g1, last) || closeEnough(g2, last)) return 'last';
+  if (g2 && ((firstMatches(g1, first) && closeLast(g2, last)) || (closeLast(g1, last) && firstMatches(g2, first)))) return 'nearfull';
   if (firstMatches(g1, first) || firstMatches(g2, first)) return 'first';
+  if (closeLast(g2 || g1, last)) return 'close';   // only the last word typed, so a first name can't pass for a close last name
   return 'miss';
 }
 // A secret nickname typed beats everything. It can be typed alone or with the last name (Roc Radeen).
@@ -715,10 +731,10 @@ function isSecret(photo, guess){
   });
 }
 // Grades a typed guess against a photo: its shown name, any other names that count, and secret nicknames.
-// Returns 'secret', 'full', 'last', 'first' or 'miss'.
+// Returns 'secret', 'full', 'last', 'nearfull', 'first', 'close' or 'miss'.
 function gradePhoto(photo, guess){
   if (isSecret(photo, guess)) return 'secret';
-  const rank = { full: 3, last: 2, first: 1, miss: 0 };
+  const rank = { full: 5, last: 4, nearfull: 3, first: 2, close: 1, miss: 0 };
   let best = 'miss';
   for (const n of [photo.choices[photo.correct], ...(photo.alts || [])]) {
     const g = gradeTyped(n, guess);
@@ -726,7 +742,7 @@ function gradePhoto(photo, guess){
   }
   return best;
 }
-const GRADE_TEXT = { secret: 'Secret name', full: 'Full name', last: 'Last name only', first: 'First name only', miss: 'Not this time' };
+const GRADE_TEXT = { secret: 'Secret name', full: 'Full name', last: 'Last name only', nearfull: 'First name, and close on the last', first: 'First name only', close: 'Close on the last name', miss: 'Not this time' };
 window.__gradeTyped = gradeTyped; // handy for checking in the browser console
 
 let onType = null;
@@ -924,7 +940,7 @@ $('nextBtn').addEventListener('click', () => {
 });
 
 function dailyGrid(){
-  const cells = daily.st.picks.map((_, i) => ({ secret: '🟪', full: '🟩', last: '🟨', first: '🟨', miss: '🟥' })[dailyResult(i)]);
+  const cells = daily.st.picks.map((_, i) => ({ secret: '🟪', full: '🟩', last: '🟨', nearfull: '🟨', first: '🟨', close: '🟨', miss: '🟥' })[dailyResult(i)]);
   const rows = []; for (let i = 0; i < cells.length; i += 5) rows.push(cells.slice(i, i + 5).join(''));
   return rows;
 }
@@ -1154,7 +1170,7 @@ function renderRoom(){
     $('modePick').style.display = ROOM_EASY_ON ? '' : 'none';
     $('startHelp').textContent = ROOM_EASY_ON ? "Anyone can pick the mode or start once everyone's in." : "Anyone can start once everyone's in.";
     $('modeHelp').textContent = hardRoom
-      ? 'Type the name, 25 seconds a photo. Full name: 100 points plus up to 50 for speed. Last name only: 60. First name only: 30. Small typos are OK.'
+      ? 'Type the name, 25 seconds a photo. Full name: 100 points plus up to 50 for speed. Last name only: 60. First name only: 30. Small typos are OK, and a last name that sounds right but is spelled a bit off earns partial points.'
       : 'Pick from 4 names, 15 seconds a photo. Right answer: 100 points plus up to 50 for speed.';
     show('scrLobby');
     return;
