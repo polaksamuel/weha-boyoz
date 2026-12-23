@@ -74,8 +74,9 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
 - [ ] play.html — finish the redesign (has the shared nav; page body still uses
       the old blue palette). Design critique first
 - [ ] admin.html — apply new design system
-- [ ] starting5jollies.html — apply new design system (no light mode or shared
-      nav yet), review content
+- [x] starting5jollies.html — playable now: tap one pick per column for $15 or
+      less, see your lineup, share it as text. Shared nav, light and dark
+      themes, phone layout stacks the columns (Dec 23)
 - [ ] Standardize Firebase SDK on 10.12.4 (index.html and play.html are on it;
       admin.html is still on 12.3.0)
 - [ ] admin.html is no longer needed to run Guess Who. Decide with Sam
