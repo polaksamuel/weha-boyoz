@@ -3,212 +3,742 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Starting 5 • Jollies</title>
+<title>WeHa 07 Boyoz – Starting 5</title>
 
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+<script>
+  (function() {
+    if (localStorage.getItem('theme') !== 'dark')
+      document.documentElement.setAttribute('data-theme', 'light');
+  })();
+</script>
 
 <style>
-  /* ===== Theme: mirrors your index.html ===== */
-  :root{
-    --bg:#0b0e1a;
-    --ink:#e9ecff;
-    --muted:#aab5ff;
-    --brand:#38d3ff;
-    --card:#131735;
-    --rim:#2b3170;
-  }
-  *{box-sizing:border-box}
-  html,body{
-    margin:0;
-    background:var(--bg);
-    color:var(--ink);
-    font-family:Poppins,system-ui,Segoe UI,Roboto,Arial,sans-serif;
-    -webkit-text-size-adjust:100%;
-  }
-  a{color:var(--brand);text-decoration:none}
-  .container{max-width:1080px;margin:0 auto;padding:0 20px}
-
-  /* ---------- NAV ---------- */
-  .nav{
-    position:sticky;top:0;z-index:50;
-    display:flex;justify-content:space-between;align-items:center;
-    padding:14px 20px;
-    background:linear-gradient(180deg,rgba(10,12,24,.85),rgba(10,12,24,0));
-    backdrop-filter: blur(6px);
-    border-bottom:1px solid rgba(255,255,255,.06);
-  }
-  .brand{font-weight:800;letter-spacing:.5px}
-  .nav a.btn{
-    padding:10px 14px;border-radius:10px;background:#2b3170;
-    color:var(--ink);font-weight:600;display:inline-block;margin-left:8px
+  :root {
+    --bg: #080b14;
+    --surface: #0f1420;
+    --surface-raised: #141a2e;
+    --border: rgba(255,255,255,0.08);
+    --ink: #f0f4ff;
+    --muted: #8896b3;
+    --accent: #f97316;
+    --gold: #fbbf24;
   }
 
-  /* ---------- Header ---------- */
-  header{padding:48px 0 10px;text-align:center}
-  h1{
-    font-size:clamp(30px,6vw,56px);line-height:1.05;margin:6px 0 8px;font-weight:800;
-    text-shadow:0 8px 40px rgba(0,0,0,.6)
-  }
-  .tag{
-    display:inline-block;padding:7px 12px;border:1px solid rgba(255,255,255,.2);
-    border-radius:999px;color:var(--muted);font-size:.9rem;background:rgba(20,24,58,.45)
-  }
-  .sub{opacity:.9}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  /* ---------- Card ---------- */
-  .card{
-    background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
-    border:1px solid var(--rim); border-radius:20px; padding:22px;
-    box-shadow:0 22px 50px rgba(0,0,0,.28);
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Poppins, system-ui, sans-serif;
+    scroll-behavior: smooth;
+    overflow-x: hidden;
   }
 
-  /* ---------- Grid ---------- */
-  .grid-wrap{margin-top:18px}
-  .grid-scroll{
-    overflow-x:auto;
-    -webkit-overflow-scrolling:touch;
-    scrollbar-width:thin;
-  }
-  .grid{
-    display:grid;
-    grid-template-columns: 88px repeat(5, 1fr); /* price + 5 custom columns */
-    gap:10px;
-  }
-  .cell{
-    background:rgba(255,255,255,.04);
-    border:1px solid rgba(255,255,255,.08);
-    border-radius:14px;
-    min-height:92px;
-    display:flex;align-items:center;justify-content:center;
-    text-align:center;padding:10px;
-  }
-  .cell.header{
-    background:rgba(56,211,255,.08);
-    border-color:rgba(56,211,255,.25);
-    font-weight:700;
-    padding:12px 10px;
-  }
-  .cell.price{
-    background:rgba(255,255,255,.02);
-    font-weight:700;
+  a { color: var(--accent); text-decoration: none; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
-  /* Player text block — tuned to prevent overlap */
-  .player{
-    width:100%;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  }
-  .player .name{
-    font-weight:600;
-    font-size:.82rem;          /* compact for long labels */
-    line-height:1.15;
-    overflow-wrap:anywhere;    /* aggressive wrapping for long labels */
-    word-break:break-word;
-    hyphens:auto;
-    max-width:100%;
-  }
-  .player .meta{
-    opacity:.78;
-    font-size:.78rem;
+  .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* ── NAV ──────────────────────────────────────────── */
+  .nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 20px;
+    background: rgba(8, 11, 20, 0.90);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
   }
 
-  /* ---------- Mobile tweaks ---------- */
-  @media (max-width: 980px){
-    .grid{grid-template-columns: 72px repeat(5, 1fr)}
-    .cell{min-height:86px}
-    .player .name{font-size:.8rem}
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    text-decoration: none;
   }
-  @media (max-width: 640px){
-    /* Let users swipe horizontally so columns don't get squished */
-    .grid{ min-width: 820px } /* adjust if you want wider/narrower */
-    .cell{ min-height:82px; padding:8px }
-    .player .name{ font-size:.78rem }
-    .cell.header{ padding:10px 8px }
+
+  .nav-links {
+    display: flex; gap: 6px; align-items: center;
+  }
+
+  .nav-links a {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+    min-height: 34px;
+    display: inline-flex; align-items: center;
+  }
+
+  .nav-links a:hover {
+    color: var(--accent);
+    border-color: rgba(249, 115, 22, 0.45);
+    background: rgba(249, 115, 22, 0.08);
+  }
+
+  .nav-links a.active {
+    color: var(--accent);
+    border-color: rgba(249, 115, 22, 0.45);
+  }
+
+  .hamburger {
+    display: none;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 11px;
+    cursor: pointer;
+    color: var(--ink);
+    font-size: 1.1rem;
+    min-height: 44px; min-width: 44px;
+    align-items: center; justify-content: center;
+  }
+
+  .mobile-menu {
+    display: none;
+    position: fixed;
+    top: 57px; left: 0; right: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 99;
+    padding: 12px 20px 16px;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .mobile-menu.open { display: flex; }
+
+  .mobile-menu a {
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-weight: 600;
+    min-height: 44px;
+    display: flex; align-items: center;
+    transition: color 0.2s, background 0.2s;
+    font-size: 0.95rem;
+  }
+
+  .mobile-menu a:hover {
+    color: var(--accent);
+    background: rgba(249, 115, 22, 0.08);
+  }
+
+  /* ── GAMES SUB-NAV ────────────────────────────────── */
+  .games-subnav {
+    position: fixed;
+    top: 57px; left: 0; right: 0;
+    z-index: 98;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    gap: 4px;
+    height: 44px;
+    align-items: center;
+  }
+
+  .games-subnav a {
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+
+  .games-subnav a:hover {
+    color: var(--ink);
+    background: rgba(255,255,255,0.05);
+  }
+
+  .games-subnav a.active {
+    color: var(--accent);
+    background: rgba(249,115,22,0.1);
+  }
+
+  /* ── HERO ─────────────────────────────────────────── */
+  .hero {
+    padding: 124px 20px 80px;
+    padding-top: 160px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 59px,
+        rgba(255,255,255,0.025) 60px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent,
+        transparent 59px,
+        rgba(255,255,255,0.025) 60px
+      ),
+      var(--bg);
+  }
+
+  .hero::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 320px; height: 320px;
+    border: 1px solid rgba(255,255,255,0.035);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .hero-inner { position: relative; z-index: 2; }
+
+  .hero-eyebrow {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(54px, 10vw, 104px);
+    line-height: 1;
+    letter-spacing: 3px;
+    color: var(--ink);
+    text-shadow: 0 4px 30px rgba(0,0,0,0.5);
+  }
+
+  .hero-sub {
+    color: var(--muted);
+    font-size: clamp(15px, 2vw, 18px);
+    margin-top: 10px;
+  }
+
+  /* ── BUTTONS ──────────────────────────────────────── */
+  .btn {
+    cursor: pointer; border: none; border-radius: 12px;
+    padding: 12px 24px; font-weight: 700; font-family: inherit;
+    font-size: 0.95rem; min-height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: opacity 0.2s, transform 0.15s;
+    text-decoration: none;
+  }
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); color: #fff; }
+
+  /* ── SECTION LAYOUT ───────────────────────────────── */
+  main { background: var(--bg); padding-top: 101px; }
+  section { padding: 60px 0; }
+
+  .section-header { text-align: center; margin-bottom: 34px; }
+
+  .section-header h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 4vw, 40px);
+    letter-spacing: 1.5px;
+    color: var(--ink);
+    margin: 0 0 6px;
+  }
+
+  .section-header p { color: var(--muted); font-size: 0.95rem; }
+
+  /* ── GAME CARDS ───────────────────────────────────── */
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+
+  .game-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 28px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .game-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+  }
+
+  .game-card-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .game-card-icon {
+    font-size: 2.4rem;
+    margin-bottom: 16px;
+    margin-top: 4px;
+  }
+
+  .game-card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 1px;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+
+  .game-card-desc {
+    color: var(--muted);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    flex: 1;
+    margin-bottom: 24px;
+  }
+
+  /* ── FOOTER ───────────────────────────────────────── */
+  footer {
+    text-align: center;
+    padding: 30px 20px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  footer a { color: var(--accent); }
+
+  /* ── RESPONSIVE ───────────────────────────────────── */
+  @media (max-width: 768px) {
+    .games-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 640px) {
+    .nav-links { display: none; }
+    .hamburger { display: flex; }
+    .hero { padding-top: 144px; }
+    section { padding: 44px 0; }
+  }
+
+  /* ── THEME TOGGLE BUTTON ──────────────────────── */
+  .theme-toggle {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 7px 12px;
+    cursor: pointer;
+    font-size: 1.05rem;
+    min-height: 44px; min-width: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.2s, border-color 0.2s;
+    line-height: 1;
+    color: var(--muted);
+  }
+
+  .theme-toggle:hover {
+    background: rgba(249,115,22,0.08);
+    border-color: rgba(249,115,22,0.45);
+  }
+
+  /* ── LIGHT MODE ───────────────────────────────── */
+  html[data-theme="light"] {
+    --bg: #E8C87A;
+    --surface: #FBF3DC;
+    --surface-raised: #F5E8C0;
+    --border: rgba(0,0,0,0.10);
+    --ink: #0D1117;
+    --muted: #7A4F1A;
+    --accent: #C8102E;
+    --gold: #B8730A;
+  }
+
+  html[data-theme="light"] .nav {
+    background: rgba(184,115,42,0.95);
+    border-bottom: 2px solid #C8102E;
+  }
+
+  html[data-theme="light"] .nav-logo { color: #fff; }
+
+  html[data-theme="light"] .nav-links a {
+    color: rgba(255,255,255,0.85);
+    border-color: rgba(255,255,255,0.25);
+  }
+
+  html[data-theme="light"] .nav-links a:hover,
+  html[data-theme="light"] .nav-links a.active {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border-color: rgba(255,255,255,0.25);
+  }
+
+  html[data-theme="light"] .theme-toggle {
+    border-color: rgba(255,255,255,0.25);
+    color: rgba(255,255,255,0.85);
+  }
+
+  html[data-theme="light"] .theme-toggle:hover {
+    background: rgba(255,255,255,0.15);
+  }
+
+  html[data-theme="light"] .hero {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(0,0,0,0) 0px, rgba(0,0,0,0) 58px,
+        rgba(139,80,20,0.12) 58px, rgba(139,80,20,0.12) 60px
+      ),
+      repeating-linear-gradient(
+        180deg,
+        rgba(0,0,0,0) 0px, rgba(0,0,0,0) 118px,
+        rgba(139,80,20,0.06) 118px, rgba(139,80,20,0.06) 120px
+      ),
+      var(--bg);
+  }
+
+  html[data-theme="light"] .hero-title { color: #0D1117; }
+  html[data-theme="light"] .hero-eyebrow,
+  html[data-theme="light"] .hero-sub { color: var(--muted); }
+
+  html[data-theme="light"] .btn.primary { background: #C8102E; color: #fff; }
+
+  html[data-theme="light"] .section-header h2 { color: #0D1117; }
+
+  html[data-theme="light"] footer {
+    background: #D4A84A;
+    color: rgba(0,0,0,0.7);
+    border-top: 1px solid rgba(0,0,0,0.1);
+  }
+
+  html[data-theme="light"] .mobile-menu { background: #D4A84A; }
+
+  /* ── STARTING 5 ───────────────────────────────────── */
+  .s5-hero { padding: 132px 20px 28px; }
+  @media (max-width: 640px) { .s5-hero { padding-top: 124px; } }
+  main.s5 { padding-top: 0; }
+  main.s5 section { padding: 20px 0 48px; }
+
+  .s5-bar {
+    position: sticky; top: 101px; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 12px 16px; margin-bottom: 18px; box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  }
+  .s5-budget { font-weight: 800; font-size: 1.05rem; color: var(--ink); }
+  .s5-budget .left { color: var(--accent); }
+  .s5-count { color: var(--muted); font-size: 0.88rem; }
+  .s5-msg { width: 100%; min-height: 1.2em; font-size: 0.88rem; color: var(--accent); }
+
+  .s5-board {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
+  }
+  .s5-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .s5-col h3 {
+    margin: 0; padding: 10px 8px; min-height: 58px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: 0.85rem; font-weight: 800; line-height: 1.2; color: var(--ink);
+    background: var(--surface-raised); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .s5-tile {
+    font-family: inherit; cursor: pointer; text-align: center;
+    min-height: 84px; padding: 10px 8px; border-radius: 12px;
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  .s5-tile:hover { border-color: var(--accent); }
+  .s5-tile:active { transform: scale(0.98); }
+  .s5-tile .name { font-weight: 600; font-size: 0.82rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .s5-tile .price { font-weight: 800; font-size: 0.85rem; color: var(--gold); }
+  .s5-tile[aria-pressed="true"] {
+    border: 2px solid var(--accent);
+    background: var(--surface-raised);
+  }
+  .s5-tile[aria-pressed="true"] .name::before { content: "✓ "; color: var(--accent); }
+  .s5-tile.too-much { opacity: 0.45; }
+
+  .s5-lineup {
+    margin-top: 24px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px;
+  }
+  .s5-lineup h2 {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 1px;
+    margin: 0 0 10px; color: var(--ink);
+  }
+  .s5-lineup ol { margin: 0 0 16px; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .s5-lineup li {
+    display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+    padding: 10px 12px; border-radius: 10px; background: var(--surface-raised);
+    border: 1px solid var(--border); font-size: 0.9rem;
+  }
+  .s5-lineup li .slot { color: var(--muted); font-size: 0.78rem; display: block; }
+  .s5-lineup li.empty { color: var(--muted); }
+  .s5-lineup li .cost { font-weight: 800; color: var(--gold); white-space: nowrap; }
+  .s5-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--border); }
+  .btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+  .s5-share-msg { color: var(--muted); font-size: 0.88rem; }
+
+  @media (max-width: 760px) {
+    .s5-bar { top: 101px; }
+    .s5-board { grid-template-columns: 1fr; gap: 18px; }
+    .s5-col h3 { min-height: 0; justify-content: flex-start; text-align: left; font-size: 0.95rem; }
+    .s5-tile { min-height: 52px; flex-direction: row; justify-content: space-between; text-align: left; padding: 10px 14px; }
+    .s5-tile .name { font-size: 0.9rem; }
   }
 </style>
 </head>
 <body>
 
 <!-- NAV -->
-<div class="nav">
-  <div class="brand">WEHA 07 BOYOZ</div>
-  <div>
-    <a href="/" class="btn">Home</a>
-    <a href="/play.html" class="btn">Guess Who?</a>
+<nav class="nav" aria-label="Main navigation">
+  <a href="/index.html" class="nav-logo">🏀 WEHA 07 BOYOZ</a>
+  <div class="nav-links">
+    <a href="/index.html#league-section">👑 The League</a>
+    <a href="/rules.html">📋 Rules</a>
+    <a href="/games.html" class="active">🎮 Games</a>
   </div>
+  <button class="theme-toggle" id="theme-toggle-btn" aria-label="Toggle light/dark mode">🌙</button>
+  <button class="hamburger" id="hamburger-btn" aria-label="Open menu" aria-expanded="false">☰</button>
+</nav>
+
+<!-- MOBILE MENU -->
+<div class="mobile-menu" id="mobile-menu" role="navigation" aria-label="Mobile navigation">
+  <a href="/index.html#league-section">👑 The League</a>
+  <a href="/rules.html">📋 Rules</a>
+  <a href="/games.html">🎮 Games</a>
+  <button class="theme-toggle" id="theme-toggle-mobile" aria-label="Toggle light/dark mode" style="align-self:flex-start">🌙</button>
 </div>
 
-<header class="container">
-  <span class="tag">OFFICIAL FANTASY BBALL SITE</span>
-  <h1>Starting 5 — Jollies</h1>
-  <p class="sub">Build your lineup with <b>$15</b>. Images & interactivity can come later — this is the clean grid skeleton.</p>
+<!-- GAMES SUB-NAV -->
+<div class="games-subnav">
+  <a href="/play.html">🧩 Guess Who?</a>
+  <a href="/quiz.html">😜 Quiz</a>
+  <a href="/wheel.html">🎡 Wheel</a>
+  <a href="/starting5jollies.html" class="active">5️⃣ Starting 5</a>
+</div>
+
+<!-- HERO -->
+<header class="hero s5-hero" id="top">
+  <div class="hero-inner container">
+    <span class="hero-eyebrow">Official Fantasy BBall Site</span>
+    <h1 class="hero-title">Starting 5 — Jollies</h1>
+    <p class="hero-sub">Build your lineup with $15. Pick one from each column.</p>
+  </div>
 </header>
 
-<main class="container">
-  <div class="card">
+<main class="s5">
+  <div class="container">
+    <section>
+      <div class="s5-bar" aria-live="polite">
+        <div class="s5-budget"><span id="spent">$0</span> spent · <span class="left" id="left">$15 left</span></div>
+        <div class="s5-count" id="count">0 of 5 picked</div>
+        <div class="s5-msg" id="msg" role="status"></div>
+      </div>
 
-    <div class="grid-wrap">
-      <div class="grid-scroll">
-        <div class="grid" id="grid">
+      <div class="s5-board" id="board"></div>
 
-          <!-- Headers -->
-          <div class="cell header"></div>
-          <div class="cell header">Alternate Boyyoz</div>
-          <div class="cell header">Sub Chats</div>
-          <div class="cell header">Alternate Boyyoz 2</div>
-          <div class="cell header">Sub Pairings and Group</div>
-          <div class="cell header">Alternate Boyyoz Egoz</div>
-
-          <!-- $5 row -->
-          <div class="cell price">$5</div>
-          <div class="cell"><div class="player"><div class="name">Hennessy Baba</div><div class="meta">$5</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Baseball Boyyoz</div><div class="meta">$5</div></div></div>
-          <div class="cell"><div class="player"><div class="name">GDN</div><div class="meta">$5</div></div></div>
-          <div class="cell"><div class="player"><div class="name">CCWest all-conference soccer thank you very much (Nico, PJV, Beanz, Roc, Shmoo)</div><div class="meta">$5</div></div></div>
-          <div class="cell"><div class="player"><div class="name">BTP</div><div class="meta">$5</div></div></div>
-
-          <!-- $4 row -->
-          <div class="cell price">$4</div>
-          <div class="cell"><div class="player"><div class="name">Shmoorinho</div><div class="meta">$4</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Perverts Only</div><div class="meta">$4</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Dr Beanz</div><div class="meta">$4</div></div></div>
-          <div class="cell"><div class="player"><div class="name">WARRIORS chest painters</div><div class="meta">$4</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Cemetary Mittsy</div><div class="meta">$4</div></div></div>
-
-          <!-- $3 row -->
-          <div class="cell price">$3</div>
-          <div class="cell"><div class="player"><div class="name">Sure Hands</div><div class="meta">$3</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Stacked Boyyoz</div><div class="meta">$3</div></div></div>
-          <div class="cell"><div class="player"><div class="name">A Train</div><div class="meta">$3</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Marlboro Boyz</div><div class="meta">$3</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Ning Dong Nu</div><div class="meta">$3</div></div></div>
-
-          <!-- $2 row -->
-          <div class="cell price">$2</div>
-          <div class="cell"><div class="player"><div class="name">Train Father</div><div class="meta">$2</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Pedro and the midfield baskets</div><div class="meta">$2</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Shmoo Goldinho</div><div class="meta">$2</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Doubles pairings galore, Hefty Lefty and Beanz doubles pairing, Sco and Gunner doubles pairing</div><div class="meta">$2</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Scoeeeezy</div><div class="meta">$2</div></div></div>
-
-          <!-- $1 row -->
-          <div class="cell price">$1</div>
-          <div class="cell"><div class="player"><div class="name">da gunnnnaaaa</div><div class="meta">$1</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Weha07boyyoz.com site owners (priorities and requirements)</div><div class="meta">$1</div></div></div>
-          <div class="cell"><div class="player"><div class="name">School Boy</div><div class="meta">$1</div></div></div>
-          <div class="cell"><div class="player"><div class="name">Double D, D Seel + D mac</div><div class="meta">$1</div></div></div>
-          <div class="cell"><div class="player"><div class="name">A Trizzle</div><div class="meta">$1</div></div></div>
-
+      <div class="s5-lineup">
+        <h2>Your Starting 5</h2>
+        <ol id="lineup"></ol>
+        <div class="s5-actions">
+          <button class="btn primary" id="shareBtn" disabled>📤 Share my lineup</button>
+          <button class="btn ghost" id="resetBtn">Start over</button>
+          <span class="s5-share-msg" id="shareMsg" role="status"></span>
         </div>
       </div>
-    </div>
-
+    </section>
   </div>
 </main>
 
-<footer class="container" style="padding:28px 0;opacity:.8">
-  Built with ❤️ on GitHub Pages • <a href="/">weha07boyoz.com</a>
+<footer>
+  Built with ❤️ on GitHub Pages and Sagu Polate &bull; <a href="https://weha07boyoz.com">weha07boyoz.com</a>
 </footer>
+<script>
+  /* ── Hamburger menu ─────────────────────────────── */
+  const hamburger = document.getElementById('hamburger-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  hamburger.addEventListener('click', () => {
+    const open = mobileMenu.classList.toggle('open');
+    hamburger.setAttribute('aria-expanded', String(open));
+    hamburger.textContent = open ? '✕' : '☰';
+  });
+  mobileMenu.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => {
+      mobileMenu.classList.remove('open');
+      hamburger.setAttribute('aria-expanded', 'false');
+      hamburger.textContent = '☰';
+    });
+  });
 
+  /* ── Theme toggle ───────────────────────────────── */
+  function updateToggleButtons() {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    document.querySelectorAll('.theme-toggle').forEach(btn => {
+      btn.textContent = isLight ? '🌙' : '☀️';
+    });
+  }
+
+  function toggleTheme() {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.removeItem('theme');
+    }
+    updateToggleButtons();
+  }
+
+  document.querySelectorAll('.theme-toggle').forEach(btn => {
+    btn.addEventListener('click', toggleTheme);
+  });
+  updateToggleButtons();
+
+  /* ── STARTING 5 ─────────────────────────────────── */
+  const BUDGET = 15;
+  // Each column, its picks from $5 down to $1. Edit names here.
+  const COLUMNS = [
+    { name: 'Alternate Boyyoz',       picks: ['Hennessy Baba', 'Shmoorinho', 'Sure Hands', 'Train Father', 'da gunnnnaaaa'] },
+    { name: 'Sub Chats',              picks: ['Baseball Boyyoz', 'Perverts Only', 'Stacked Boyyoz', 'Pedro and the midfield baskets', 'Weha07boyyoz.com site owners (priorities and requirements)'] },
+    { name: 'Alternate Boyyoz 2',     picks: ['GDN', 'Dr Beanz', 'A Train', 'Shmoo Goldinho', 'School Boy'] },
+    { name: 'Sub Pairings and Group', picks: ['CCWest all-conference soccer thank you very much (Nico, PJV, Beanz, Roc, Shmoo)', 'WARRIORS chest painters', 'Marlboro Boyz', 'Doubles pairings galore, Hefty Lefty and Beanz doubles pairing, Sco and Gunner doubles pairing', 'Double D, D Seel + D mac'] },
+    { name: 'Alternate Boyyoz Egoz',  picks: ['BTP', 'Cemetary Mittsy', 'Ning Dong Nu', 'Scoeeeezy', 'A Trizzle'] },
+  ];
+  const PRICES = [5, 4, 3, 2, 1];
+  const STORE = 's5Lineup';
+
+  // picks[c] = row index chosen in column c, or null
+  let picks = (() => {
+    try {
+      const p = JSON.parse(localStorage.getItem(STORE) || 'null');
+      if (Array.isArray(p) && p.length === COLUMNS.length) return p.map(v => (Number.isInteger(v) && v >= 0 && v < PRICES.length) ? v : null);
+    } catch (e) {}
+    return COLUMNS.map(() => null);
+  })();
+  const spent = () => picks.reduce((s, r) => s + (r == null ? 0 : PRICES[r]), 0);
+  // If someone saved a lineup over budget (shouldn't happen), start fresh.
+  if (spent() > BUDGET) picks = COLUMNS.map(() => null);
+
+  const board = document.getElementById('board');
+  function buildBoard() {
+    COLUMNS.forEach((col, c) => {
+      const wrap = document.createElement('div');
+      wrap.className = 's5-col';
+      wrap.setAttribute('role', 'group');
+      wrap.setAttribute('aria-label', col.name);
+      const h = document.createElement('h3');
+      h.textContent = col.name;
+      wrap.appendChild(h);
+      col.picks.forEach((name, r) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 's5-tile';
+        b.dataset.col = c; b.dataset.row = r;
+        b.innerHTML = '<span class="name"></span><span class="price"></span>';
+        b.querySelector('.name').textContent = name;
+        b.querySelector('.price').textContent = '$' + PRICES[r];
+        b.addEventListener('click', () => choose(c, r));
+        wrap.appendChild(b);
+      });
+      board.appendChild(wrap);
+    });
+  }
+
+  function choose(c, r) {
+    const msg = document.getElementById('msg');
+    msg.textContent = '';
+    if (picks[c] === r) { picks[c] = null; return save(); }
+    const without = spent() - (picks[c] == null ? 0 : PRICES[picks[c]]);
+    if (without + PRICES[r] > BUDGET) {
+      msg.textContent = `That's $${without + PRICES[r]}, over your $${BUDGET}. Swap out a pricier pick first.`;
+      return;
+    }
+    picks[c] = r;
+    save();
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(picks)); } catch (e) {}
+    render();
+  }
+
+  function render() {
+    const total = spent(), left = BUDGET - total, n = picks.filter(v => v != null).length;
+    document.getElementById('spent').textContent = `$${total}`;
+    document.getElementById('left').textContent = `$${left} left`;
+    document.getElementById('count').textContent = `${n} of 5 picked`;
+    board.querySelectorAll('.s5-tile').forEach(b => {
+      const c = +b.dataset.col, r = +b.dataset.row;
+      const on = picks[c] === r;
+      b.setAttribute('aria-pressed', String(on));
+      const without = total - (picks[c] == null ? 0 : PRICES[picks[c]]);
+      b.classList.toggle('too-much', !on && without + PRICES[r] > BUDGET);
+    });
+    document.getElementById('lineup').innerHTML = COLUMNS.map((col, c) => {
+      const r = picks[c];
+      const slot = `<span class="slot">${escapeHtml(col.name)}</span>`;
+      return r == null
+        ? `<li class="empty"><span>${slot}Not picked yet</span></li>`
+        : `<li><span>${slot}${escapeHtml(col.picks[r])}</span><span class="cost">$${PRICES[r]}</span></li>`;
+    }).join('');
+    document.getElementById('shareBtn').disabled = n < COLUMNS.length;
+    document.getElementById('shareMsg').textContent = n < COLUMNS.length ? 'Pick one from each column to share.' : '';
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+  }
+
+  function shareText() {
+    const lines = COLUMNS.map((col, c) => `${col.picks[picks[c]]} ($${PRICES[picks[c]]})`);
+    return `🏀 My WeHa Starting 5 ($${spent()} of $${BUDGET})\n` + lines.map(l => '• ' + l).join('\n');
+  }
+
+  document.getElementById('shareBtn').addEventListener('click', async () => {
+    const text = shareText();
+    const url = location.origin + location.pathname;
+    const msg = document.getElementById('shareMsg');
+    const touch = matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.share) {
+      try { await navigator.share({ text: text + '\n' + url }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try {
+      await navigator.clipboard.writeText(text + '\n' + url);
+      msg.textContent = 'Copied. Paste it in the group chat.';
+    } catch (e) {
+      msg.textContent = "Couldn't copy. Take a screenshot instead.";
+    }
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    picks = COLUMNS.map(() => null);
+    document.getElementById('msg').textContent = '';
+    save();
+  });
+
+  buildBoard();
+  render();
+</script>
 </body>
 </html>
