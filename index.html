@@ -504,6 +504,100 @@
     margin-bottom: 4px;
   }
 
+  /* ── TITLES LEADERBOARD ───────────────────────────── */
+  .titles-board {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px 6px;
+    margin-bottom: 20px;
+  }
+
+  .titles-board-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.35rem;
+    letter-spacing: 0.5px;
+    color: var(--ink);
+    margin: 0 0 2px;
+  }
+
+  .titles-board-note {
+    color: var(--muted);
+    font-size: 0.78rem;
+    margin: 0 0 8px;
+  }
+
+  .titles-row {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) repeat(3, 52px);
+    align-items: center;
+    gap: 6px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .titles-row.head {
+    border-top: none;
+    padding: 4px 0 6px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .titles-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.15rem;
+    color: var(--muted);
+  }
+
+  .titles-who { min-width: 0; }
+
+  .titles-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  .titles-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .titles-years {
+    color: var(--muted);
+    font-size: 0.72rem;
+    margin: 2px 0 0 18px;
+    overflow-wrap: anywhere;
+  }
+
+  .titles-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    text-align: center;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .titles-num.gold { color: var(--gold); }
+  .titles-row.head .titles-num { font-family: 'Poppins', sans-serif; font-size: 0.66rem; color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .titles-board { padding: 12px 12px 4px; }
+    .titles-row { grid-template-columns: 20px minmax(0, 1fr) repeat(3, 42px); gap: 4px; }
+    .titles-name { font-size: 0.92rem; }
+  }
+
+  @media (max-width: 360px) {
+    .titles-row { grid-template-columns: 18px minmax(0, 1fr) repeat(3, 36px); }
+    .titles-row.head .titles-num { letter-spacing: 0; font-size: 0.6rem; }
+  }
+
   /* ── PLAYER BADGES ────────────────────────────────── */
   .player-badge {
     display: inline-flex;
@@ -872,6 +966,7 @@
           <h2>🏆 Hall of Champions</h2>
           <p>All-time winners &amp; finals results</p>
         </div>
+        <div id="titles-board"></div>
         <div id="history"></div>
       </div>
     </section>
@@ -1096,6 +1191,59 @@
     el.innerHTML = `<div class="champions-grid">${cards}</div>`;
   }
   renderHistory();
+
+  /* ── Titles leaderboard (worked out from HISTORY) ─ */
+  function renderTitlesBoard() {
+    const el = document.getElementById('titles-board');
+    if (!el) return;
+    const colorOf = {};
+    PLAYERS.forEach(p => { colorOf[p.historyKey] = p.color; });
+    const stats = {};
+    const add = name => (stats[name] = stats[name] || { name, titles: 0, seconds: 0, titleYears: [], lastFinal: 0, lastTitle: 0 });
+    HISTORY.forEach(r => {
+      if (r.champion) {
+        const s = add(r.champion);
+        s.titles++; s.titleYears.push(r.season);
+        s.lastTitle = Math.max(s.lastTitle, r.season);
+        s.lastFinal = Math.max(s.lastFinal, r.season);
+      }
+      if (r.runnerUp) {
+        const s = add(r.runnerUp);
+        s.seconds++;
+        s.lastFinal = Math.max(s.lastFinal, r.season);
+      }
+    });
+    // Most titles, then most finals trips, then whoever did it most recently.
+    const rows = Object.values(stats)
+      .map(s => ({ ...s, finals: s.titles + s.seconds }))
+      .sort((a, b) => b.titles - a.titles || b.finals - a.finals
+        || b.lastTitle - a.lastTitle || b.lastFinal - a.lastFinal);
+    const first = Math.min(...HISTORY.map(r => r.season));
+    const last = Math.max(...HISTORY.map(r => r.season));
+    const body = rows.map((s, i) => {
+      const years = [...s.titleYears].sort((a, b) => a - b).join(', ');
+      return `<div class="titles-row">
+        <div class="titles-rank">${i + 1}</div>
+        <div class="titles-who">
+          <div class="titles-name"><span class="titles-dot" style="background:${colorOf[s.name] || 'var(--accent)'}"></span>${s.name}</div>
+          ${years ? `<div class="titles-years">🏆 ${years}</div>` : ''}
+        </div>
+        <div class="titles-num gold">${s.titles}</div>
+        <div class="titles-num">${s.finals}</div>
+        <div class="titles-num">${s.seconds}</div>
+      </div>`;
+    }).join('');
+    el.innerHTML = `<div class="titles-board">
+      <h3 class="titles-board-title">Titles leaderboard</h3>
+      <p class="titles-board-note">Every final from ${first} to ${last}. Finals = titles plus runner-up finishes.</p>
+      <div class="titles-row head">
+        <div></div><div>Manager</div>
+        <div class="titles-num">Titles</div><div class="titles-num">Finals</div><div class="titles-num">2nd</div>
+      </div>
+      ${body}
+    </div>`;
+  }
+  renderTitlesBoard();
 
   /* ── Random hero background ─────────────────────── */
   const heroImages = ["images/players/Galactic_Pantz.jpg", "images/players/Mr_Mitt.png", "images/players/A_Leikin.png", "images/players/Mr_Mitt2.png", "images/players/PJV.png"];

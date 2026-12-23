@@ -59,7 +59,7 @@ old names.
 | 2.2 | **Draft history page** 🔒 | Every draft board by year, filter by manager, each year's first round at a glance, "who took this player" search. | M–L |
 | 2.3 | **Keeper tracker** 🔒 | Current keepers with years kept, highlighting players in their final allowed year. The sheet's keeper tab lists players but not which team keeps them, so that column needs adding to the sheet first. | M |
 | 2.4 | **Trade log** 🔒 | 13 years of trades, filter by manager and year. The tab uses merged cells, so it needs a one-time cleanup before export. | L |
-| 2.5 | **Titles leaderboard** | Titles, finals trips and runner-up finishes per manager, worked out from the Hall of Champions data already on the site. No new data needed. | S |
+| 2.5 | ✅ Done Dec 23. **Titles leaderboard** | Titles, finals trips and runner-up finishes per manager, worked out from the Hall of Champions data already on the site. No new data needed. | S |
 | 2.6 | **Punishment page** 🔒 | This season's punishment, past punishments, and the list of ideas the league votes on. Involves jokes about members. | S–M |
 | 2.7 | **Lottery simulator** | A "run the lottery" button using the same odds as the rules, for fun before the real draw (the real one stays on the outside site). | M |
 | 2.8 | **Finish Starting 5** | Make the grid tappable: pick five within $15, show your lineup, share it as text like the Guess Who daily score. Content on that page is the group's own; review it with Matt first. | M |
