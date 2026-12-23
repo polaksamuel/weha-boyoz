@@ -142,10 +142,12 @@
   .msg { min-height: 1.4em; margin-top: 8px; font-size: .95rem; }
   .namepicks { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 10px 0 14px; }
   .namepicks button { background: #111a3a; border: 1px solid var(--rim); color: var(--ink); }
+  .namepicks button.picked { border-width: 2px; box-shadow: 0 0 0 2px var(--brand) inset; }
   .code { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem, 14vw, 4.5rem); letter-spacing: .25em; color: var(--brand); line-height: 1; margin: 6px 0 10px; }
   .people { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .people li { display: flex; justify-content: space-between; gap: 10px; background: #0f1430; border: 1px solid var(--rim); border-radius: 10px; padding: 10px 12px; }
   .people li.me { border-color: var(--brand); }
+  .people .sub { display: block; font-size: .8rem; opacity: .75; margin-top: 2px; }
   .people .mini { display: block; font-size: .8rem; letter-spacing: 1px; margin-top: 2px; }
   .stage { display: flex; align-items: center; justify-content: center; min-height: 160px; }
   canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 52vh; margin: 0 auto; }
@@ -215,6 +217,7 @@
         <button id="dailyBtn" class="big">Easy: pick from 4 names</button>
         <button id="dailyHardBtn" class="big secondary" style="margin-top:8px">Hard: type the name</button>
         <p id="dailyNote" class="muted" style="margin:8px 0 0;font-size:.85rem">Easy and Hard use different photos, so you can play both.</p>
+        <button id="homeAllTimeBtn" class="secondary" style="width:100%;margin-top:8px">🏆 All-time scores</button>
       </div>
 
       <div class="mode">
@@ -232,12 +235,9 @@
     <!-- NAME -->
     <section id="scrName" class="screen">
       <h2>Who's playing?</h2>
-      <p class="muted">Tap your name, or type one.</p>
+      <p class="muted">Tap your name. Not in the league? Tap Guest.</p>
       <div id="namePicks" class="namepicks"></div>
-      <div class="row">
-        <input id="nameInput" type="text" maxlength="20" placeholder="Your name" autocomplete="off" aria-label="Your name"/>
-        <button id="nameSaveBtn">Save</button>
-      </div>
+      <div id="nameMsg" class="msg bad" role="status"></div>
     </section>
 
     <!-- LOADING -->
@@ -323,9 +323,19 @@
         <h3 id="dailyBoardTitle" style="margin:0 0 8px">Today's scores</h3>
         <ul id="dailyBoard" class="people"><li>Loading…</li></ul>
         <div id="dailyBoardMsg" class="msg bad"></div>
+        <button id="dailyAllTimeBtn" class="secondary" style="width:100%;margin-top:8px">🏆 All-time scores</button>
       </div>
       <p class="muted">New photos every day at midnight Eastern.</p>
       <button id="dailyHomeBtn" class="secondary">Back to start</button>
+    </section>
+
+    <!-- ALL-TIME SCORES -->
+    <section id="scrAllTime" class="screen">
+      <h2>🏆 All-time Hard scores</h2>
+      <p class="muted">Average of every Daily Challenge played, as a percent of a perfect score. Guests aren't counted.</p>
+      <ul id="allTimeBoard" class="people"><li>Loading…</li></ul>
+      <div id="allTimeMsg" class="msg bad" role="status"></div>
+      <button id="allTimeBackBtn" class="secondary">Back</button>
     </section>
 
     <!-- DEV PANEL: add photos to the game (open play.html?dev) -->
@@ -405,14 +415,30 @@ const params = new URLSearchParams(location.search);
 /* =============== Identity =============== */
 let playerId = localStorage.getItem('playerId');
 if (!playerId) { playerId = crypto.randomUUID(); localStorage.setItem('playerId', playerId); }
-let playerName = (localStorage.getItem('playerName') || '').trim();
+// Names come from a fixed list (the 10 league nicknames, or Guest), so no joke names.
+// playerPick is the player's id from players.json, or 'guest'. A phone that only has an
+// old typed name is asked to pick again.
+const GUEST = 'guest';
+let playerPick = localStorage.getItem('playerPick') || '';
+let playerName = playerPick ? (localStorage.getItem('playerName') || '').trim() : '';
+let ROSTER = null;       // promise of [{ id, nickname, color }]
+let ROSTER_LIST = [];    // the same list once it has loaded
+function loadRoster(){
+  if (!ROSTER) ROSTER = fetch('players.json').then(r => r.json())
+    .then(list => { ROSTER_LIST = list; return list; })
+    .catch(() => { ROSTER = null; return []; });
+  return ROSTER;
+}
+function rosterNick(id){ const p = ROSTER_LIST.find(r => r.id === id); return p ? p.nickname : ''; }
+// Name to show for a saved score: the league nickname if one was picked, else what was saved.
+function boardName(p){ return (p.pick === GUEST ? 'Guest' : rosterNick(p.pick)) || p.name || 'Player'; }
 
 /* =============== Small helpers =============== */
 function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
 function cleanName(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
 function nameKey(s){ return cleanName(s).toLowerCase(); }
 function tsMs(v){ return (v && typeof v.toMillis === 'function') ? v.toMillis() : (typeof v === 'number' ? v : 0); }
-const SCREENS = ['scrHome','scrName','scrLoading','scrLobby','scrQuestion','scrDone','scrDaily'];
+const SCREENS = ['scrHome','scrName','scrLoading','scrLobby','scrQuestion','scrDone','scrDaily','scrAllTime'];
 function show(id){ SCREENS.forEach(s => $(s).classList.toggle('on', s === id)); window.scrollTo(0, 0); }
 function loading(msg, withBack){ $('loadingMsg').textContent = msg; $('loadingBackBtn').style.display = withBack ? '' : 'none'; show('scrLoading'); }
 function setUrl(search){ history.replaceState(null, '', location.pathname + search); }
@@ -711,33 +737,45 @@ $('typeInput').addEventListener('keydown', e => { if (e.key === 'Enter') submitT
 let afterName = null;
 async function askName(then){
   afterName = then;
-  $('nameInput').value = playerName;
+  $('nameMsg').textContent = '';
   show('scrName');
   const box = $('namePicks');
-  if (!box.children.length) {
-    try {
-      const list = await (await fetch('players.json')).json();
-      list.forEach(p => {
-        const b = document.createElement('button');
-        b.type = 'button'; b.textContent = p.nickname;
-        b.style.borderColor = p.color;
-        b.addEventListener('click', () => saveName(p.nickname));
-        box.appendChild(b);
-      });
-    } catch {}
-  }
+  if (box.children.length) { markPick(); return; }
+  const list = await loadRoster();
+  if (!list.length) { $('nameMsg').textContent = "Couldn't load the names. Check your connection and try again."; return; }
+  if (box.children.length) { markPick(); return; }
+  const add = (id, label, color) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.dataset.pick = id;
+    if (color) b.style.borderColor = color;
+    b.addEventListener('click', () => saveName(id, label));
+    box.appendChild(b);
+  };
+  list.forEach(p => add(p.id, p.nickname, p.color));
+  add(GUEST, 'Guest', '');
+  markPick();
 }
-function saveName(n){
-  n = cleanName(n).slice(0, 20);
-  if (!n) { $('nameInput').focus(); return; }
-  playerName = n; localStorage.setItem('playerName', n);
-  $('whoName').textContent = n;
+function markPick(){
+  $('namePicks').querySelectorAll('button').forEach(b => b.classList.toggle('picked', b.dataset.pick === playerPick));
+}
+function saveName(id, name){
+  const changed = id !== playerPick;
+  playerPick = id; playerName = name;
+  localStorage.setItem('playerPick', id); localStorage.setItem('playerName', name);
+  $('whoName').textContent = name;
+  if (changed) relabelToday();
+  if (id !== GUEST) carryOverScores(id, name);
   const next = afterName; afterName = null;
   next ? next() : goHome();
 }
-function needName(then){ playerName ? then() : askName(then); }
-$('nameSaveBtn').addEventListener('click', () => saveName($('nameInput').value));
-$('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveName($('nameInput').value); });
+// Today's daily scores from this phone show the new name.
+function relabelToday(){
+  const date = todayET();
+  Object.keys(DAILY_MODES).forEach(mode => {
+    updateDoc(doc(dailyScoresRef(date, mode), playerId), { name: playerName, pick: playerPick }).catch(() => {});
+  });
+}
+function needName(then){ playerPick ? then() : askName(then); }
 $('changeNameBtn').addEventListener('click', () => askName(goHome));
 
 /* =============== Home =============== */
@@ -887,9 +925,14 @@ function finishDaily(){
     saveDailyState();
   }
   if (!st.posted) {
-    setDoc(doc(dailyScoresRef(date, mode), playerId), { name: playerName, score, of: max, grid: dailyGrid().join(''), at: serverTimestamp() })
+    setDoc(doc(dailyScoresRef(date, mode), playerId), { name: playerName, pick: playerPick, score, of: max, grid: dailyGrid().join(''), at: serverTimestamp() })
       .then(() => { st.posted = true; saveDailyState(); })
       .catch(() => { $('dailyBoardMsg').textContent = "Your score didn't save to the group list. It's still on this phone."; });
+  }
+  if (mode === 'hard' && playerPick && playerPick !== GUEST && !st.allTime) {
+    recordAllTime(playerPick, playerName, date, score, max)
+      .then(() => { st.allTime = true; saveDailyState(); })
+      .catch(() => {});
   }
   $('dailyTitle').textContent = `Daily Challenge #${dayNumber(date)}${M.label}`;
   $('dailyScore').textContent = `${score}/${max}`;
@@ -903,7 +946,7 @@ function finishDaily(){
     const list = []; qs.forEach(d => list.push({ id: d.id, ...d.data() }));
     list.sort((a, b) => (b.score || 0) - (a.score || 0) || tsMs(a.at) - tsMs(b.at));
     $('dailyBoard').innerHTML = list.length
-      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(p.name || 'Player')}<span class="mini">${escapeHtml(p.grid || '')}</span></span><strong>${p.score || 0}/${p.of || max}</strong></li>`).join('')
+      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(boardName(p))}<span class="mini">${escapeHtml(p.grid || '')}</span></span><strong>${p.score || 0}/${p.of || max}</strong></li>`).join('')
       : '<li>No scores yet today.</li>';
   }, () => { $('dailyBoardMsg').textContent = "Couldn't load today's scores."; });
   setUrl(M.url);
@@ -920,6 +963,76 @@ $('shareBtn').addEventListener('click', () => {
   shareOrCopy(dailyShareText(), `${location.origin}${location.pathname}${DAILY_MODES[daily.mode].url}`, $('shareMsg'));
 });
 $('dailyHomeBtn').addEventListener('click', () => { if (unsubBoard) { unsubBoard(); unsubBoard = null; } goHome(); });
+
+/* =====================================================================
+   ALL-TIME SCORES (Hard Daily Challenge only, guests not counted)
+   One saved record per league player at rooms/alltime-hard/scores/{id},
+   holding each day's score: days: { 'YYYY-MM-DD': { s: score, of: max } }.
+   The first score saved for a day counts, so playing again on a second
+   phone doesn't change it.
+   ===================================================================== */
+const allTimeRef = id => doc(db, 'rooms', 'alltime-hard', 'scores', id);
+function recordAllTime(id, name, date, s, of){
+  if (!id || id === GUEST || !(of > 0)) return Promise.resolve();
+  return runTransaction(db, async tx => {
+    const snap = await tx.get(allTimeRef(id));
+    const days = (snap.exists() && snap.data().days) || {};
+    if (days[date]) return;
+    tx.set(allTimeRef(id), { name, days: { ...days, [date]: { s: Number(s) || 0, of: Number(of) } }, at: serverTimestamp() });
+  });
+}
+// When a phone picks a league name, count the Hard daily scores it already saved
+// (even ones saved under a typed name before the name list). Runs once per name per phone.
+async function carryOverScores(id, name){
+  if (!id || id === GUEST || localStorage.getItem('gwCarried') === id) return;
+  const today = todayET();
+  try {
+    for (let d = DAILY_EPOCH, n = 0; d <= today && n < 400; d = nextDay(d), n++) {
+      const snap = await getDoc(doc(dailyScoresRef(d, 'hard'), playerId));
+      if (!snap.exists()) continue;
+      const v = snap.data();
+      if (v.pick && v.pick !== id) continue;   // already counted for someone else
+      await recordAllTime(id, name, d, v.score, v.of);
+      if (!v.pick) await updateDoc(snap.ref, { pick: id, name }).catch(() => {});
+    }
+    localStorage.setItem('gwCarried', id);
+  } catch {}
+}
+function nextDay(d){ return new Date(Date.parse(d + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); }
+
+// Turns the saved records into ranked rows: best average percent first,
+// then more days played, then name.
+function allTimeRows(records){
+  return records.map(r => {
+    const days = Object.values(r.days || {}).filter(v => v && v.of > 0);
+    const s = days.reduce((a, v) => a + (Number(v.s) || 0), 0);
+    const of = days.reduce((a, v) => a + Number(v.of), 0);
+    return { id: r.id, name: rosterNick(r.id) || r.name || 'Player', played: days.length, pct: of ? Math.round(s / of * 100) : 0 };
+  }).filter(r => r.played > 0)
+    .sort((a, b) => b.pct - a.pct || b.played - a.played || a.name.localeCompare(b.name));
+}
+let allTimeBack = 'scrHome';
+async function showAllTime(from){
+  allTimeBack = from;
+  $('allTimeMsg').textContent = '';
+  $('allTimeBoard').innerHTML = '<li>Loading…</li>';
+  show('scrAllTime');
+  try {
+    await loadRoster();
+    const qs = await getDocs(collection(db, 'rooms', 'alltime-hard', 'scores'));
+    const recs = []; qs.forEach(d => recs.push({ id: d.id, ...d.data() }));
+    const rows = allTimeRows(recs);
+    $('allTimeBoard').innerHTML = rows.length
+      ? rows.map((r, i) => `<li class="${r.id === playerPick ? 'me' : ''}"><span>${i + 1}. ${escapeHtml(r.name)}<span class="sub">${r.played} ${r.played === 1 ? 'day' : 'days'} played</span></span><strong>${r.pct}%</strong></li>`).join('')
+      : '<li>No scores yet. Play today\'s Hard Daily Challenge to get on the board.</li>';
+  } catch {
+    $('allTimeBoard').innerHTML = '';
+    $('allTimeMsg').textContent = "Couldn't load the all-time scores.";
+  }
+}
+$('homeAllTimeBtn').addEventListener('click', () => showAllTime('scrHome'));
+$('dailyAllTimeBtn').addEventListener('click', () => showAllTime('scrDaily'));
+$('allTimeBackBtn').addEventListener('click', () => { if (allTimeBack === 'scrDaily' && daily) show('scrDaily'); else goHome(); });
 
 /* =====================================================================
    PLAY WITH FRIENDS: a room code game that runs itself.
@@ -1189,8 +1302,9 @@ $('doneLeaveBtn').addEventListener('click', goHome);
 const isDev = params.has('dev');
 if (params.get('room')) needName(() => joinRoom(params.get('room')));
 else if (params.has('daily')) needName(() => startDaily(params.get('daily')));
-else if (!playerName) askName(goHome);
+else if (!playerPick) askName(goHome);
 else goHome();
+loadRoster();
 
 /* =============== DEV: add a photo to the game (play.html?dev) =============== */
 if (isDev) {

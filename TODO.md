@@ -40,6 +40,10 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       first names still count, 2 wrong photos left out). Secret nicknames
       from Matt's list (Mitt, Shmoo, Roc, Beans...) score double in Hard
       mode. Edit the `secret` lists in guesswho-names.json to change them
+- [x] Guess Who: players pick their name from the 10 nicknames or Guest (no
+      typed names). New All-time Hard scores list (average percent and days
+      played; guests not counted; first score each day counts). A phone's
+      earlier Hard daily scores count once it picks a name (Dec 23)
 
 ---
 
