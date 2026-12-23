@@ -27,6 +27,9 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
 - [x] "A-Train" display name fixed
 - [x] Player avatars added for all 10 players
 - [x] League Rules moved to rules.html
+- [x] Rules page checked against the league sheet (Dec 23): coin flip tie-breaker,
+      draft weekend room picks, payouts in dollars, lottery spots 5-6 wording,
+      "Last updated" date. Keeper "Round 3 or later" wording still to confirm
 - [x] Games hub (games.html), with quiz and wheel on their own pages
 - [x] Simplified global nav, Starting 5 Jollies added to Games
 - [x] PROJECT_BRIEF.md written

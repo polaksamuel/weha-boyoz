@@ -420,9 +420,24 @@
   }
 
   .lottery-note {
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     color: var(--muted);
     flex-shrink: 0;
+  }
+
+  .rule-note {
+    margin: 10px 0 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .payout-pct { color: var(--muted); font-size: 0.85rem; }
+
+  .rules-updated {
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
   }
 
   /* ── FOOTER ───────────────────────────────────────── */
@@ -566,6 +581,7 @@
     <span class="hero-eyebrow">📋 Sacred Laws</span>
     <h1 class="hero-title">League Rules</h1>
     <p class="hero-sub">Know them or suffer the consequences.</p>
+    <p class="rules-updated">Last updated Dec 23, 2026</p>
   </div>
 </header>
 
@@ -603,7 +619,7 @@
             <ul class="rule-list">
               <li><span class="rule-bullet">›</span><span>Trading away a <strong>1st round pick player</strong> → the trading team forfeits <strong>2 keeper slots</strong>.</span></li>
               <li><span class="rule-bullet">›</span><span>Trading away a <strong>2nd round pick player</strong> → the trading team forfeits <strong>1 keeper slot</strong>.</span></li>
-              <li><span class="rule-bullet">›</span><span>If there is a <strong>≤15 pick difference</strong> between the two players in the trade, only <strong>1 keeper slot is forfeited</strong> total (e.g. trading a 2nd-round player within 15 picks → no slot forfeited).</span></li>
+              <li><span class="rule-bullet">›</span><span>If there is a <strong>≤15 pick difference</strong> between the two players in the trade, only <strong>1 keeper slot is forfeited</strong> for a 1st round player. A 2nd round player traded for someone within 15 picks costs <strong>no keeper slot</strong>.</span></li>
               <li><span class="rule-bullet">›</span><span><strong>Injured players cannot be used as trade chips.</strong></span></li>
               <li><span class="rule-bullet">›</span><span>During the draft, picks <strong>within the same draft year</strong> can be traded without penalty.</span></li>
               <li><span class="rule-bullet">›</span><span><strong>The A-Train Rule:</strong> if you trade a pick you don't have, it becomes your <strong>next best available pick</strong>. The two teams can negotiate a different pick instead.</span></li>
@@ -632,10 +648,12 @@
           </div>
           <div class="rule-card-body">
             <ul class="rule-list">
-              <li><span class="rule-bullet">1</span><span>Head-to-head matchup result</span></li>
-              <li><span class="rule-bullet">2</span><span>Total categories won</span></li>
+              <li><span class="rule-bullet">1</span><span>Head-to-head matchup against that opponent</span></li>
+              <li><span class="rule-bullet">2</span><span>Total categories won against that opponent</span></li>
               <li><span class="rule-bullet">3</span><span>Score against other teams the week you tied</span></li>
+              <li><span class="rule-bullet">4</span><span><strong>Coin flip</strong></span></li>
             </ul>
+            <p class="rule-note">Used for playoff spots and seeding.</p>
           </div>
         </div>
 
@@ -648,9 +666,9 @@
           <div class="rule-card-body">
             <div class="payout-row"><span class="payout-label">League buy-in</span><span class="payout-value">$75</span></div>
             <div class="payout-row"><span class="payout-label">Website fee</span><span class="payout-value">$2</span></div>
-            <div class="payout-row"><span class="payout-label">🥇 1st Place</span><span class="payout-value">60%</span></div>
-            <div class="payout-row"><span class="payout-label">🥈 2nd Place</span><span class="payout-value">20%</span></div>
-            <div class="payout-row"><span class="payout-label">🏅 Regular Season Winner</span><span class="payout-value">20%</span></div>
+            <div class="payout-row"><span class="payout-label">🥇 1st Place</span><span class="payout-value">$450 <span class="payout-pct">(60%)</span></span></div>
+            <div class="payout-row"><span class="payout-label">🥈 2nd Place</span><span class="payout-value">$150 <span class="payout-pct">(20%)</span></span></div>
+            <div class="payout-row"><span class="payout-label">🏅 Regular Season Winner</span><span class="payout-value">$150 <span class="payout-pct">(20%)</span></span></div>
           </div>
         </div>
 
@@ -666,8 +684,9 @@
             <div class="lottery-bar"><span class="lottery-rank">2</span><div class="lottery-track"><div class="lottery-fill" style="width:87%"></div></div><span class="lottery-pct">21%</span><span class="lottery-note"></span></div>
             <div class="lottery-bar"><span class="lottery-rank">3</span><div class="lottery-track"><div class="lottery-fill" style="width:79%"></div></div><span class="lottery-pct">19%</span><span class="lottery-note"></span></div>
             <div class="lottery-bar"><span class="lottery-rank">4</span><div class="lottery-track"><div class="lottery-fill" style="width:67%"></div></div><span class="lottery-pct">16%</span><span class="lottery-note"></span></div>
-            <div class="lottery-bar"><span class="lottery-rank">5</span><div class="lottery-track"><div class="lottery-fill" style="width:42%"></div></div><span class="lottery-pct">10%</span><span class="lottery-note" style="font-size:0.72rem;color:var(--muted)">Worse record (1st out)</span></div>
-            <div class="lottery-bar"><span class="lottery-rank">6</span><div class="lottery-track"><div class="lottery-fill" style="width:42%"></div></div><span class="lottery-pct">10%</span><span class="lottery-note" style="font-size:0.72rem;color:var(--muted)">Better record (2nd out)</span></div>
+            <div class="lottery-bar"><span class="lottery-rank">5</span><div class="lottery-track"><div class="lottery-fill" style="width:42%"></div></div><span class="lottery-pct">10%</span><span class="lottery-note">Worse record</span></div>
+            <div class="lottery-bar"><span class="lottery-rank">6</span><div class="lottery-track"><div class="lottery-fill" style="width:42%"></div></div><span class="lottery-pct">10%</span><span class="lottery-note">Better record</span></div>
+            <p class="rule-note">Spots 5 and 6 go to the first 2 teams out of the playoffs. The one with the worse record gets spot 5.</p>
           </div>
         </div>
 
@@ -713,6 +732,7 @@
           <div class="rule-card-body">
             <ul class="rule-list">
               <li><span class="rule-bullet">›</span><span>The draft takes place every year <strong>two Saturdays before the NBA season starts</strong> (scheduled to avoid Noa's birthday).</span></li>
+              <li><span class="rule-bullet">›</span><span><strong>Draft weekend rooms:</strong> the champion picks a room first, the regular season winner picks second, and everyone else is picked out of a hat.</span></li>
             </ul>
           </div>
         </div>
