@@ -44,6 +44,10 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       typed names). New All-time Hard scores list (average percent and days
       played; guests not counted; first score each day counts). A phone's
       earlier Hard daily scores count once it picks a name (Dec 23)
+- [x] Link previews: every page has a description, a preview image
+      (images/og-image.png, basketball + league name, no photos or names)
+      and a basketball icon (favicon.svg, favicon.ico, apple-touch-icon.png).
+      PROJECT_PLAN 1.9 (Dec 23)
 
 ---
 
