@@ -101,11 +101,15 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       HISTORY (champions 2016–2020, runners-up 2014–2020)
 - [ ] TIER 1: Update index.html to read player data from players.json
       instead of hardcoded PLAYERS array
-- [ ] TIER 2: Write Python fetch script (fetch_espn.py) using
-      cwendt94/espn-api — outputs league-data.json with full season history
+- [x] TIER 2: Write Python fetch script (scripts/fetch_espn.py) using
+      cwendt94/espn-api — outputs league-data.json with full season history.
+      Not yet run against ESPN (needs Matt's league ID and cookies)
+- [ ] TIER 2: Matt runs scripts/fetch_espn.py once, checks league-data.json,
+      then fills missing team names in HISTORY
 - [ ] TIER 2: Update index.html to read HISTORY from league-data.json
-- [ ] TIER 2: Document how to get ESPN_S2 and SWID cookies and run the
-      fetch script (add to PROJECT_BRIEF.md). Never commit the cookie values
+- [x] TIER 2: Document how to get ESPN_S2 and SWID cookies and run the
+      fetch script (scripts/ESPN_DATA.md). Never commit the cookie values
+      (.env is in .gitignore)
 - [ ] TIER 3: GitHub Action to auto-run fetch script and commit updated
       league-data.json on a schedule
 
