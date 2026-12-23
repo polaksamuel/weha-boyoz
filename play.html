@@ -414,8 +414,12 @@ function setUrl(search){ history.replaceState(null, '', location.pathname + sear
 
 async function shareOrCopy(text, url, msgEl){
   const full = url ? `${text}\n${url}` : text;
+  // Phones and tablets open the share sheet. Computers copy instead, because
+  // the Mac share sheet (and some apps) keep only the link and drop the grid.
+  // The link goes inside the text so no app can split the two.
+  const isTouch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
   try {
-    if (navigator.share) { await navigator.share(url ? { text, url } : { text }); return; }
+    if (navigator.share && isTouch) { await navigator.share({ text: full }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(full); msgEl.textContent = 'Copied. Paste it in the group chat.'; }
   catch { msgEl.textContent = full; }
