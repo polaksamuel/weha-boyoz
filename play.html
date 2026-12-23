@@ -260,7 +260,7 @@
       </div>
       <div class="section">
         <h3 style="margin:0 0 4px">Mode</h3>
-        <div class="modepick">
+        <div id="modePick" class="modepick">
           <button id="modeEasyBtn" type="button" aria-pressed="true">Easy</button>
           <button id="modeHardBtn" type="button" aria-pressed="false">Hard</button>
         </div>
@@ -268,7 +268,7 @@
       </div>
       <div class="section">
         <button id="startBtn" class="big">Start the game</button>
-        <p class="muted" style="margin-top:8px">Anyone can pick the mode or start once everyone's in.</p>
+        <p id="startHelp" class="muted" style="margin-top:8px">Anyone can pick the mode or start once everyone's in.</p>
         <button id="lobbyLeaveBtn" class="secondary">Leave</button>
       </div>
     </section>
@@ -391,6 +391,8 @@ const ROOM_LIMIT_MS = 15000;   // time to answer in a friends game (Easy)
 // Set to true to bring back the Easy Daily Challenge. While false, only Hard shows
 // and old Easy links open Hard. Easy scores already saved are kept.
 const DAILY_EASY_ON = false;
+// Same switch for the room code game: while false, new games are Hard only.
+const ROOM_EASY_ON = false;
 const ROOM_HARD_LIMIT_MS = 25000; // more time to type in Hard
 const REVEAL_MS = 5000;        // how long the answer shows before the next photo
 const DAILY_EPOCH = '2026-12-21'; // Daily Challenge #1 (Eastern time)
@@ -933,7 +935,7 @@ function randomCode(){ let s = ''; for (let i = 0; i < 4; i++) s += CODE_LETTERS
 
 const limitFor = mode => mode === 'hard' ? ROOM_HARD_LIMIT_MS : ROOM_LIMIT_MS;
 async function createRoom(mode){
-  mode = mode === 'hard' ? 'hard' : 'easy';
+  mode = (mode === 'hard' || !ROOM_EASY_ON) ? 'hard' : 'easy';
   const bank = await loadBank();
   const photos = buildPhotos(bank, Math.random, PHOTOS_PER_GAME);
   for (let i = 0; i < 8; i++) {
@@ -1018,6 +1020,8 @@ function renderRoom(){
     const hardRoom = r.mode === 'hard';
     $('modeEasyBtn').setAttribute('aria-pressed', String(!hardRoom));
     $('modeHardBtn').setAttribute('aria-pressed', String(hardRoom));
+    $('modePick').style.display = ROOM_EASY_ON ? '' : 'none';
+    $('startHelp').textContent = ROOM_EASY_ON ? "Anyone can pick the mode or start once everyone's in." : "Anyone can start once everyone's in.";
     $('modeHelp').textContent = hardRoom
       ? 'Type the name, 25 seconds a photo. Full name: 100 points plus up to 50 for speed. Last name only: 60. First name only: 30. Small typos are OK.'
       : 'Pick from 4 names, 15 seconds a photo. Right answer: 100 points plus up to 50 for speed.';
@@ -1173,6 +1177,7 @@ $('againBtn').addEventListener('click', async () => {
 });
 async function pickRoomMode(mode){
   if (!roomRef || !room || room.status !== 'lobby' || room.mode === mode) return;
+  if (!ROOM_EASY_ON && mode !== 'hard') return;
   try { await updateDoc(roomRef, { mode, limitMs: limitFor(mode) }); } catch (e) { console.warn(e); }
 }
 $('modeEasyBtn').addEventListener('click', () => pickRoomMode('easy'));

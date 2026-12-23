@@ -118,5 +118,6 @@ _Last checked against the code: 2026-12-21._
 - [x] Confirm who "Gunner" is: Gunner is Dmac (Matt confirmed Dec 22)
 - [ ] Update CLAUDE.md player table (avatar column is out of date)
 
-- [ ] Easy Daily Challenge is hidden for now (Matt, Dec 22: "a little too easy").
-      To bring it back, set DAILY_EASY_ON = true in play.html.
+- [ ] Easy mode is hidden for now in the Daily Challenge and the room code game
+      (Matt, Dec 22: "a little too easy"). To bring it back, set DAILY_EASY_ON
+      and ROOM_EASY_ON to true in play.html.
