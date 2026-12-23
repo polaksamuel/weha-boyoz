@@ -44,11 +44,8 @@ _Last checked against the code: 2026-12-21._
 ## 🔥 Immediate
 
 - [ ] Full visual QA on mobile and desktop
-- [ ] Guess Who: Daily Challenge score didn't save to the group list. Ask Sam
-      to check the Firestore rules and allow writes to the daily scores
-      (`rooms/daily-YYYYMMDD/scores`, plus `-hard`) and the 4-letter game
-      rooms (`rooms/ABCD`). Easiest: Sam adds Matt to the Firebase project
-      (Settings > Users and permissions) so Matt can change the rules
+- [x] Guess Who: Daily Challenge scores now save. Sam added Matt to Firebase
+      and Matt added a `scores` rule under `rooms/{roomId}` (Dec 22)
 - [ ] Guess Who: test the room code game and Daily Challenge on the live
       site with real phones. If starting a game fails, Sam needs to
       allow writes to the `rooms` collection in Firebase (Firestore rules)
@@ -77,8 +74,7 @@ _Last checked against the code: 2026-12-21._
       admin.html is still on 12.3.0)
 - [ ] admin.html is no longer needed to run Guess Who. Decide with Sam
       whether to delete it
-- [ ] games.html: update the Guess Who card blurb to mention the Daily
-      Challenge
+- [x] games.html: Guess Who card blurb mentions the Daily Challenge (Dec 22)
 
 ---
 
