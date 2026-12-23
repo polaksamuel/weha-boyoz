@@ -214,7 +214,7 @@
         <p class="muted"><span id="dailyCountText">5</span> classmates a day, the same photos for everyone. Text your score to the group.</p>
         <button id="dailyBtn" class="big">Easy: pick from 4 names</button>
         <button id="dailyHardBtn" class="big secondary" style="margin-top:8px">Hard: type the name</button>
-        <p class="muted" style="margin:8px 0 0;font-size:.85rem">Easy and Hard use different photos, so you can play both.</p>
+        <p id="dailyNote" class="muted" style="margin:8px 0 0;font-size:.85rem">Easy and Hard use different photos, so you can play both.</p>
       </div>
 
       <div class="mode">
@@ -388,6 +388,9 @@ const DAILY_PHOTOS = 5;         // Daily Challenge
 const DAILY_SHORT_FROM = '2026-12-22'; // days before this had 10, so finished scores still read right
 const dailyCount = date => date < DAILY_SHORT_FROM ? 10 : DAILY_PHOTOS;
 const ROOM_LIMIT_MS = 15000;   // time to answer in a friends game (Easy)
+// Set to true to bring back the Easy Daily Challenge. While false, only Hard shows
+// and old Easy links open Hard. Easy scores already saved are kept.
+const DAILY_EASY_ON = false;
 const ROOM_HARD_LIMIT_MS = 25000; // more time to type in Hard
 const REVEAL_MS = 5000;        // how long the answer shows before the next photo
 const DAILY_EPOCH = '2026-12-21'; // Daily Challenge #1 (Eastern time)
@@ -746,6 +749,10 @@ function goHome(){
   const done = m => { const st = readDailyState(m); return st && st.date === today && st.done; };
   $('dailyBtn').textContent = done('easy') ? "Easy: see today's score" : 'Easy: pick from 4 names';
   $('dailyHardBtn').textContent = done('hard') ? "Hard: see today's score" : 'Hard: type the name';
+  $('dailyBtn').style.display = DAILY_EASY_ON ? '' : 'none';
+  $('dailyNote').style.display = DAILY_EASY_ON ? '' : 'none';
+  $('dailyHardBtn').classList.toggle('secondary', DAILY_EASY_ON);
+  $('dailyHardBtn').style.marginTop = DAILY_EASY_ON ? '8px' : '0';
   show('scrHome');
 }
 $('dailyBtn').addEventListener('click', () => needName(() => startDaily('easy')));
@@ -786,7 +793,7 @@ let daily = null;   // { mode, date, photos, st: { date, picks:[index or typed t
 let unsubBoard = null;
 
 async function startDaily(mode){
-  mode = mode === 'hard' ? 'hard' : 'easy';
+  mode = (mode === 'hard' || !DAILY_EASY_ON) ? 'hard' : 'easy';
   loading('Getting today\'s photos…');
   let bank;
   try { bank = await loadBank(); }

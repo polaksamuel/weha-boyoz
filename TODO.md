@@ -117,3 +117,6 @@ _Last checked against the code: 2026-12-21._
 - [ ] Confirm Nee and Streim are correctly mapped (ask Sam to verify)
 - [x] Confirm who "Gunner" is: Gunner is Dmac (Matt confirmed Dec 22)
 - [ ] Update CLAUDE.md player table (avatar column is out of date)
+
+- [ ] Easy Daily Challenge is hidden for now (Matt, Dec 22: "a little too easy").
+      To bring it back, set DAILY_EASY_ON = true in play.html.
