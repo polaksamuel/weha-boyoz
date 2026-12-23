@@ -115,5 +115,5 @@ _Last checked against the code: 2026-12-21._
 - [ ] Finish setting up Claude Project in Cowork with PROJECT_BRIEF.md
 - [ ] Keep TODO.md and PROJECT_BRIEF.md updated each session
 - [ ] Confirm Nee and Streim are correctly mapped (ask Sam to verify)
-- [ ] Confirm who "Gunner" is (still listed in the Wingmasters table)
+- [x] Confirm who "Gunner" is: Gunner is Dmac (Matt confirmed Dec 22)
 - [ ] Update CLAUDE.md player table (avatar column is out of date)

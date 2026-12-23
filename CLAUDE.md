@@ -64,7 +64,7 @@ Light mode uses a wood grain court hero pattern and amber nav with red stripe bo
 | Streim | `#f59e0b` | — |
 | Leikin | `#64748b` | `A_Leikin.png` |
 
-"Gunner" appears in the Hall of Champions history data — confirm with Sam whether Gunner = Streim or someone else before adding to the player roster.
+"Gunner" is Dmac (confirmed by Matt, Dec 22). Do not add Gunner to the player roster as a separate player.
 
 ## Working Style
 - Work one page at a time — finish and review `index.html` before touching other pages
