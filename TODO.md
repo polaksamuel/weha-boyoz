@@ -2,7 +2,9 @@
 
 Work through these in order. Check off items as they're completed.
 
-_Last checked against the code: 2026-12-21._
+_Last checked against the code: 2026-12-23._
+
+The prioritized plan from the Dec 23 site review (fixes, league features from the sheet, design) is in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 ---
 
@@ -117,3 +119,5 @@ _Last checked against the code: 2026-12-21._
 - [ ] Easy mode is hidden for now in the Daily Challenge and the room code game
       (Matt, Dec 22: "a little too easy"). To bring it back, set DAILY_EASY_ON
       and ROOM_EASY_ON to true in play.html.
+- [ ] Guess Who Hard: decide how to give partial credit for a close last name
+      (2 letters off scores nothing today). See PROJECT_PLAN.md 1.11
