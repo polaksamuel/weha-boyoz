@@ -104,8 +104,8 @@ _Last checked against the code: 2026-12-21._
 - [ ] Season-by-season team name history — tooltip or dedicated page
 - [ ] Current season standings / live leaderboard on homepage
 - [ ] Player profile pages — stats, titles, team name history, photo
-- [ ] Hall of Wingmasters — fill in real data (2026 row is still "?"; confirm
-      the earlier rows with the group)
+- [x] Hall of Wingmasters 2026 row filled in for Roc (Matt's words, Dec 22)
+- [ ] Hall of Wingmasters — confirm the earlier rows with the group
 - [ ] Season recap / news section for trash talk and highlights
 
 ---
