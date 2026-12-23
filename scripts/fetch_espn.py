@@ -8,7 +8,8 @@ plus who was champion, runner-up and regular season winner.
 It never saves real names, ESPN ids, rosters or trades, because the repo
 and the website are public.
 
-Setup and steps are in scripts/ESPN_DATA.md.
+Setup and steps are in scripts/ESPN_DATA.md. The GitHub job in
+.github/workflows/espn-data.yml runs it daily during the season.
 """
 
 import argparse
@@ -101,6 +102,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--league-id", default=os.environ.get("ESPN_LEAGUE_ID"),
                         help="the number after leagueId= in your ESPN league's web address")
+    parser.add_argument("--seasons", choices=["all", "current"], default="all",
+                        help="all: every season from --start on (default). "
+                             "current: only this season, keeping the rest of the file")
     parser.add_argument("--start", type=int, default=2014, help="first season (default 2014)")
     parser.add_argument("--end", type=int, default=current_espn_year(),
                         help="last season (default: the current one)")
@@ -123,30 +127,56 @@ def main(argv=None):
     players = json.loads((REPO / "players.json").read_text())
     name_map = build_name_map(players)
 
-    seasons, warnings, failed = [], [], []
-    for year in range(args.start, args.end + 1):
+    out_path = Path(args.out)
+    old = {}
+    if out_path.exists():
+        old = json.loads(out_path.read_text())
+
+    years = [args.end] if args.seasons == "current" else list(range(args.start, args.end + 1))
+
+    fetched, warnings, failed, denied = {}, [], [], False
+    for year in years:
         try:
             league = League(league_id=int(args.league_id), year=year,
                             espn_s2=espn_s2, swid=swid)
         except Exception as e:  # one bad year shouldn't stop the rest
+            # Never print the cookies: the error text from espn_api doesn't hold them.
             failed.append(f"{year}: {type(e).__name__}: {e}")
+            if type(e).__name__ == "ESPNAccessDenied":
+                denied = True
             continue
-        seasons.append(season_record(year, league.teams, name_map, warnings))
+        fetched[year] = season_record(year, league.teams, name_map, warnings)
         print(f"{year}: {len(league.teams)} teams")
 
-    out = {
-        "source": "ESPN Fantasy Basketball",
-        "updated": datetime.date.today().isoformat(),
-        "seasons": seasons,
-    }
-    Path(args.out).write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
-    print(f"\nSaved {len(seasons)} seasons to {args.out}")
+    # Keep seasons we didn't ask for this time; replace the ones we just pulled.
+    merged = {s["season"]: s for s in old.get("seasons", [])}
+    merged.update(fetched)
+    seasons = [merged[y] for y in sorted(merged)]
 
     for line in warnings:
         print("Check:", line)
     for line in failed:
         print("Skipped:", line)
-    return 0 if seasons else 1
+
+    if seasons != old.get("seasons"):
+        out = {
+            "source": "ESPN Fantasy Basketball",
+            "updated": datetime.date.today().isoformat(),
+            "seasons": seasons,
+        }
+        out_path.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
+        print(f"\nSaved {len(seasons)} seasons to {out_path}")
+    else:
+        print("\nNothing changed since the last pull.")
+
+    if denied:
+        print("\nESPN refused the login. The ESPN_S2 and ESPN_SWID cookies have probably "
+              "expired. Copy fresh ones (see scripts/ESPN_DATA.md).")
+        return 1
+    if not fetched:
+        print("\nCouldn't pull any season from ESPN.")
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

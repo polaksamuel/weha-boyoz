@@ -1,0 +1,76 @@
+# Pulls the league's data from ESPN and saves league-data.json.
+# Steps to set it up are in scripts/ESPN_DATA.md.
+name: Update ESPN league data
+
+on:
+  schedule:
+    # Every day at 10:00 UTC (5 AM Eastern, 6 AM in summer time),
+    # October through April only, after ESPN's overnight updates.
+    - cron: "0 10 * 1-4,10-12 *"
+  workflow_dispatch:
+    inputs:
+      all_seasons:
+        description: "Pull every season again, not just this one (use it the first time)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # to save league-data.json
+  pages: write # to rebuild the website after saving
+
+concurrency:
+  group: espn-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the ESPN package
+        run: python -m pip install espn_api==1.0.1
+
+      - name: Pull from ESPN
+        env:
+          ESPN_LEAGUE_ID: ${{ secrets.ESPN_LEAGUE_ID }}
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          ESPN_SWID: ${{ secrets.ESPN_SWID }}
+          ALL_SEASONS: ${{ inputs.all_seasons }}
+        run: |
+          if [ -z "$ESPN_LEAGUE_ID" ]; then
+            echo "::error::The ESPN_LEAGUE_ID secret is missing. See scripts/ESPN_DATA.md."
+            exit 1
+          fi
+          if [ "$ALL_SEASONS" = "true" ] || [ ! -f league-data.json ]; then
+            python scripts/fetch_espn.py --seasons all
+          else
+            python scripts/fetch_espn.py --seasons current
+          fi
+
+      - name: Save the data file if it changed
+        id: save
+        run: |
+          git add league-data.json
+          if git diff --cached --quiet; then
+            echo "No changes to save."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update ESPN league data"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # A push from this job doesn't rebuild the site by itself, so ask for it.
+      - name: Rebuild the website
+        if: steps.save.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"

@@ -109,14 +109,15 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
 - [x] TIER 2: Write Python fetch script (scripts/fetch_espn.py) using
       cwendt94/espn-api — outputs league-data.json with full season history.
       Not yet run against ESPN (needs Matt's league ID and cookies)
-- [ ] TIER 2: Matt runs scripts/fetch_espn.py once, checks league-data.json,
-      then fills missing team names in HISTORY
+- [ ] TIER 2: Matt adds the ESPN secrets and runs the GitHub job once
+      (steps in scripts/ESPN_DATA.md), then fill missing team names in HISTORY
 - [ ] TIER 2: Update index.html to read HISTORY from league-data.json
 - [x] TIER 2: Document how to get ESPN_S2 and SWID cookies and run the
       fetch script (scripts/ESPN_DATA.md). Never commit the cookie values
       (.env is in .gitignore)
-- [ ] TIER 3: GitHub Action to auto-run fetch script and commit updated
-      league-data.json on a schedule
+- [x] TIER 3: GitHub Action to auto-run fetch script and commit updated
+      league-data.json on a schedule (.github/workflows/espn-data.yml, daily
+      October to April, plus a Run button). Not yet run for real
 
 ---
 
