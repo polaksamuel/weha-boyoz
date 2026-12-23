@@ -430,6 +430,10 @@
   html[data-theme="light"] .mobile-menu { background: #D4A84A; }
 
   /* ── STARTING 5 ───────────────────────────────────── */
+  /* "clip" keeps the no-sideways-scroll rule without breaking the sticky budget bar
+     (overflow-x: hidden on html and body stops position: sticky from working). */
+  html, body { overflow-x: clip; }
+  .s5-msg:empty { display: none; }
   .s5-hero { padding: 132px 20px 28px; }
   @media (max-width: 640px) { .s5-hero { padding-top: 124px; } }
   main.s5 { padding-top: 0; }
