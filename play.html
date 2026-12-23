@@ -215,7 +215,7 @@
         <h2>📅 Daily Challenge</h2>
         <p class="muted"><span id="dailyCountText">5</span> classmates a day, the same photos for everyone. Text your score to the group.</p>
         <button id="dailyBtn" class="big">Easy: pick from 4 names</button>
-        <button id="dailyHardBtn" class="big secondary" style="margin-top:8px">Hard: type the name</button>
+        <button id="dailyHardBtn" class="big secondary" style="margin-top:8px">Play today's challenge</button>
         <p id="dailyNote" class="muted" style="margin:8px 0 0;font-size:.85rem">Easy and Hard use different photos, so you can play both.</p>
         <button id="homeAllTimeBtn" class="secondary" style="width:100%;margin-top:8px">🏆 All-time scores</button>
       </div>
@@ -331,7 +331,7 @@
 
     <!-- ALL-TIME SCORES -->
     <section id="scrAllTime" class="screen">
-      <h2>🏆 All-time Hard scores</h2>
+      <h2 id="allTimeTitle">🏆 All-time scores</h2>
       <p class="muted">Average of every Daily Challenge played, as a percent of a perfect score. Guests aren't counted.</p>
       <ul id="allTimeBoard" class="people"><li>Loading…</li></ul>
       <div id="allTimeMsg" class="msg bad" role="status"></div>
@@ -788,7 +788,9 @@ function goHome(){
   $('dailyCountText').textContent = dailyCount(today);
   const done = m => { const st = readDailyState(m); return st && st.date === today && st.done; };
   $('dailyBtn').textContent = done('easy') ? "Easy: see today's score" : 'Easy: pick from 4 names';
-  $('dailyHardBtn').textContent = done('hard') ? "Hard: see today's score" : 'Hard: type the name';
+  $('dailyHardBtn').textContent = DAILY_EASY_ON
+    ? (done('hard') ? "Hard: see today's score" : 'Hard: type the name')
+    : (done('hard') ? "See today's score" : "Play today's challenge");
   $('dailyBtn').style.display = DAILY_EASY_ON ? '' : 'none';
   $('dailyNote').style.display = DAILY_EASY_ON ? '' : 'none';
   $('dailyHardBtn').classList.toggle('secondary', DAILY_EASY_ON);
@@ -810,7 +812,8 @@ $('loadingBackBtn').addEventListener('click', goHome);
    ===================================================================== */
 const DAILY_MODES = {
   easy: { store: 'gwDaily',     board: '',      points: 1, url: '?daily',      label: '' },
-  hard: { store: 'gwDailyHard', board: '-hard', points: 3, url: '?daily=hard', label: ' Hard' }
+  // While Easy is off, the Daily Challenge is just "the Daily Challenge": no "Hard" in labels, links or share text.
+  hard: { store: 'gwDailyHard', board: '-hard', points: 3, url: DAILY_EASY_ON ? '?daily=hard' : '?daily', label: DAILY_EASY_ON ? ' Hard' : '' }
 };
 function todayET(){
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -940,7 +943,7 @@ function finishDaily(){
   $('dailyStreak').textContent = st.streak > 1 ? `🔥 ${st.streak} days in a row` : '';
   $('shareMsg').textContent = '';
   $('dailyBoardMsg').textContent = '';
-  $('dailyBoardTitle').textContent = mode === 'hard' ? "Today's Hard scores" : "Today's scores";
+  $('dailyBoardTitle').textContent = (mode === 'hard' && DAILY_EASY_ON) ? "Today's Hard scores" : "Today's scores";
   if (unsubBoard) unsubBoard();
   unsubBoard = onSnapshot(dailyScoresRef(date, mode), qs => {
     const list = []; qs.forEach(d => list.push({ id: d.id, ...d.data() }));
@@ -1014,6 +1017,7 @@ function allTimeRows(records){
 let allTimeBack = 'scrHome';
 async function showAllTime(from){
   allTimeBack = from;
+  $('allTimeTitle').textContent = DAILY_EASY_ON ? '🏆 All-time Hard scores' : '🏆 All-time scores';
   $('allTimeMsg').textContent = '';
   $('allTimeBoard').innerHTML = '<li>Loading…</li>';
   show('scrAllTime');
@@ -1024,7 +1028,7 @@ async function showAllTime(from){
     const rows = allTimeRows(recs);
     $('allTimeBoard').innerHTML = rows.length
       ? rows.map((r, i) => `<li class="${r.id === playerPick ? 'me' : ''}"><span>${i + 1}. ${escapeHtml(r.name)}<span class="sub">${r.played} ${r.played === 1 ? 'day' : 'days'} played</span></span><strong>${r.pct}%</strong></li>`).join('')
-      : '<li>No scores yet. Play today\'s Hard Daily Challenge to get on the board.</li>';
+      : `<li>No scores yet. Play today's ${DAILY_EASY_ON ? 'Hard ' : ''}Daily Challenge to get on the board.</li>`;
   } catch {
     $('allTimeBoard').innerHTML = '';
     $('allTimeMsg').textContent = "Couldn't load the all-time scores.";
@@ -1156,7 +1160,7 @@ function renderRoom(){
   const mine = ans[playerId];
   const hard = r.mode === 'hard';
   const name = photo.choices[photo.correct];
-  $('qProgress').textContent = `Photo ${r.idx + 1} of ${r.photos.length}${hard ? ' (Hard)' : ''}`;
+  $('qProgress').textContent = `Photo ${r.idx + 1} of ${r.photos.length}${hard && ROOM_EASY_ON ? ' (Hard)' : ''}`;
   $('qTimer').style.display = revealed ? 'none' : '';
   $('qScore').textContent = `${(r.players?.[playerId]?.score) || 0} pts`;
   $('nextBtn').style.display = 'none';
