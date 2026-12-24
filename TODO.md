@@ -75,6 +75,12 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       purpose so Google can read its noindex. Homepage title and description
       reworded, and games.html no longer says "yearbook" (Dec 24)
 
+- [x] Google Search Console set up under Matt's Google account and verified
+      with a tag in index.html (keep that tag, or verification is lost).
+      Temporary removals requested for play.html, images/pages/ and
+      guesswho-names.json; they last about six months, and the noindex and
+      robots.txt keep them out after that (Dec 24)
+
 ---
 
 ## 🔥 Immediate
@@ -88,10 +94,6 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       guesswho-names.json from the site, and the page fallback in play.html
 - [ ] Decide whether to clear the yearbook pages from the repo's public history
 - [ ] admin.html stops working once firestore.rules is published (it isn't needed)
-- [ ] Matt: set up Google Search Console for weha07boyoz.com and ask Google to
-      remove play.html, images/pages/ and guesswho-names.json for now (the
-      noindex and robots.txt keep them out once Google checks again). If
-      Google gives an HTML verification tag, a thread can add it to index.html
 - [ ] Decide whether to reword "Bad at yearbook game" in the Wingmasters
       table (index.html), the last place the homepage says "yearbook game"
 - [ ] Full visual QA on mobile and desktop
