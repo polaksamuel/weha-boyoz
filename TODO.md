@@ -65,10 +65,22 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       Same top score and share text. Tested against all 337 saved names.
       PROJECT_PLAN 1.11 (Dec 23)
 
+- [x] Search: Guess Who (play.html) has a noindex tag, and robots.txt keeps
+      the yearbook pages (images/pages/) and guesswho-names.json out of
+      Google, Google Images included. play.html is left out of robots.txt on
+      purpose so Google can read its noindex. Homepage title and description
+      reworded, and games.html no longer says "yearbook" (Dec 24)
+
 ---
 
 ## 🔥 Immediate
 
+- [ ] Matt: set up Google Search Console for weha07boyoz.com and ask Google to
+      remove play.html, images/pages/ and guesswho-names.json for now (the
+      noindex and robots.txt keep them out once Google checks again). If
+      Google gives an HTML verification tag, a thread can add it to index.html
+- [ ] Decide whether to reword "Bad at yearbook game" in the Wingmasters
+      table (index.html), the last place the homepage says "yearbook game"
 - [ ] Full visual QA on mobile and desktop
 - [x] Guess Who: Daily Challenge scores now save. Sam added Matt to Firebase
       and Matt added a `scores` rule under `rooms/{roomId}` (Dec 22)

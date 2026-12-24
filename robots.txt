@@ -1,0 +1,8 @@
+# Keep the Guess Who yearbook photos and names out of search engines,
+# including Google Images.
+#
+# play.html is NOT blocked here on purpose. It has a noindex tag, and
+# Google has to be able to read the page to see that tag and drop it.
+User-agent: *
+Disallow: /images/pages/
+Disallow: /guesswho-names.json
