@@ -1253,33 +1253,6 @@
   document.documentElement.style.setProperty('--hero-bg', `url("${chosen}")`);
 </script>
 
-<!-- Firebase core + Firestore SDK (v10.12.4) -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js";
-  import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyC_YzaooeCA-VpI3gZgpQ7F3QoJzmlbe0s",
-    authDomain: "weha07boyoz-game.firebaseapp.com",
-    projectId: "weha07boyoz-game",
-    storageBucket: "weha07boyoz-game.firebasestorage.app",
-    messagingSenderId: "300785635491",
-    appId: "1:300785635491:web:d3ef9caa6156a18788ef16"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-
-  const gameDocRef = doc(db, "rooms", "game1");
-  onSnapshot(gameDocRef, (docSnap) => {
-    if (docSnap.exists()) {
-      const data = docSnap.data();
-      console.log("🔥 Live data from Firestore:", data);
-    } else {
-      console.log("No such document!");
-    }
-  });
-</script>
 
 </body>
 </html>
