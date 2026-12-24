@@ -249,7 +249,7 @@
     <!-- NAME -->
     <section id="scrName" class="screen">
       <h2>Who's playing?</h2>
-      <p class="muted">Tap your name. Not in the league? Tap Guest.</p>
+      <p class="muted">Tap your name. Not on the list? Tap Guest.</p>
       <div id="namePicks" class="namepicks"></div>
       <div id="nameMsg" class="msg bad" role="status"></div>
     </section>
@@ -429,17 +429,25 @@ const params = new URLSearchParams(location.search);
 /* =============== Identity =============== */
 let playerId = localStorage.getItem('playerId');
 if (!playerId) { playerId = crypto.randomUUID(); localStorage.setItem('playerId', playerId); }
-// Names come from a fixed list (the 10 league nicknames, or Guest), so no joke names.
-// playerPick is the player's id from players.json, or 'guest'. A phone that only has an
-// old typed name is asked to pick again.
+// Names come from a fixed list (the 10 league nicknames, the friends below, or Guest),
+// so no joke names. playerPick is the player's id from players.json or FRIENDS, or
+// 'guest'. A phone that only has an old typed name is asked to pick again.
 const GUEST = 'guest';
+// Friends of the group who play Guess Who but aren't in the fantasy league. They only
+// appear here (not in players.json), so the rest of the site stays league-only.
+// Their scores count on the all-time board like everyone else's.
+const FRIENDS = [
+  { id: 'seeley',  nickname: 'Seeley' },
+  { id: 'bennett', nickname: 'Bennett' },
+  { id: 'nick',    nickname: 'Nick' }
+];
 let playerPick = localStorage.getItem('playerPick') || '';
 let playerName = playerPick ? (localStorage.getItem('playerName') || '').trim() : '';
-let ROSTER = null;       // promise of [{ id, nickname, color }]
+let ROSTER = null;       // promise of [{ id, nickname, color }]: league players, then FRIENDS
 let ROSTER_LIST = [];    // the same list once it has loaded
 function loadRoster(){
   if (!ROSTER) ROSTER = fetch('players.json').then(r => r.json())
-    .then(list => { ROSTER_LIST = list; return list; })
+    .then(list => { ROSTER_LIST = list.concat(FRIENDS); return ROSTER_LIST; })
     .catch(() => { ROSTER = null; return []; });
   return ROSTER;
 }
@@ -999,7 +1007,7 @@ $('dailyHomeBtn').addEventListener('click', () => { if (unsubBoard) { unsubBoard
 
 /* =====================================================================
    ALL-TIME SCORES (Hard Daily Challenge only, guests not counted)
-   One saved record per league player at rooms/alltime-hard/scores/{id},
+   One saved record per named player (league players and FRIENDS) at rooms/alltime-hard/scores/{id},
    holding each day's score: days: { 'YYYY-MM-DD': { s: score, of: max } }.
    The first score saved for a day counts, so playing again on a second
    phone doesn't change it.
@@ -1014,7 +1022,7 @@ function recordAllTime(id, name, date, s, of){
     tx.set(allTimeRef(id), { name, days: { ...days, [date]: { s: Number(s) || 0, of: Number(of) } }, at: serverTimestamp() });
   });
 }
-// When a phone picks a league name, count the Hard daily scores it already saved
+// When a phone picks a name (not Guest), count the Hard daily scores it already saved
 // (even ones saved under a typed name before the name list). Runs once per name per phone.
 async function carryOverScores(id, name){
   if (!id || id === GUEST || localStorage.getItem('gwCarried') === id) return;

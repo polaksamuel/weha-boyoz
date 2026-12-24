@@ -2,7 +2,7 @@
 
 Work through these in order. Check off items as they're completed.
 
-_Last checked against the code: 2026-12-23._
+_Last checked against the code: 2026-12-24._
 
 The prioritized plan from the Dec 23 site review (fixes, league features from the sheet, design) is in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
@@ -47,6 +47,11 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       typed names). New All-time Hard scores list (average percent and days
       played; guests not counted; first score each day counts). A phone's
       earlier Hard daily scores count once it picks a name (Dec 23)
+- [x] Guess Who: Seeley, Bennett and Nick (friends who play but aren't in
+      the league) can pick their own names, between the league names and
+      Guest. Their Hard scores count on the all-time list. They're only in
+      play.html (the FRIENDS list), not players.json, so the rest of the
+      site stays league-only (Dec 24)
 - [x] Link previews: every page has a description, a preview image
       (images/og-image.png, basketball + league name, no photos or names)
       and a basketball icon (favicon.svg, favicon.ico, apple-touch-icon.png).
