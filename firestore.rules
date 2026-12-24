@@ -1,0 +1,96 @@
+rules_version = '2';
+
+// Firebase rules for Guess Who (play.html).
+// Paste this whole file into Firebase console > Firestore Database > Rules, then Publish.
+// Steps and the order to do them in are in GUESS_WHO_LOGIN.md.
+//
+// - Only signed-in members can read or write anything the game uses.
+// - Someone becomes a member by signing in with Google and entering the current
+//   invite code (gwsecret/invite). The rules check the code, so the page can't skip it.
+// - The organizer is anyone whose Google email (lowercase) is a document ID in
+//   gwadmins. Add that document by hand in the console. Organizers can change the
+//   code, see and remove members, and copy the photos (gwimg, gwbank).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function isOrganizer() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/gwadmins/$(myEmail()));
+    }
+    function isMember() {
+      return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid));
+    }
+    function isBlocked() {
+      return exists(/databases/$(database)/documents/gwblocked/$(request.auth.uid));
+    }
+    function inviteCode() {
+      return get(/databases/$(database)/documents/gwsecret/invite).data.code;
+    }
+
+    // Organizers. Added by hand in the console; the page can only check its own.
+    match /gwadmins/{adminEmail} {
+      allow read: if signedIn() && myEmail() == adminEmail;
+      allow write: if false;
+    }
+
+    // The invite code. Members can read it so they can send it to a friend.
+    match /gwsecret/invite {
+      allow read: if isMember() || isOrganizer();
+      allow create, update: if isOrganizer()
+        && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('^[A-Z0-9]{4,20}$');
+    }
+
+    // One document per player, saved the first time they join.
+    match /members/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isOrganizer();
+      allow create: if signedIn() && request.auth.uid == uid && !isBlocked()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'googleName', 'pick', 'name', 'code', 'joinedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == myEmail()
+        && request.resource.data.googleName is string && request.resource.data.googleName.size() <= 60
+        && request.resource.data.pick is string && request.resource.data.pick.size() <= 40
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.joinedAt == request.time
+        && request.resource.data.code is string
+        && (isOrganizer() || request.resource.data.code == inviteCode());
+      // Players can change only the name they play as.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pick', 'name'])
+        && request.resource.data.pick is string && request.resource.data.pick.size() <= 40
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow delete: if isOrganizer();
+    }
+
+    // People the organizer removed. They can't join again with that account.
+    match /gwblocked/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isOrganizer();
+      allow write: if isOrganizer();
+    }
+
+    // The copied photos and the photo list with name fixes.
+    match /gwbank/{docId} {
+      allow read: if isMember();
+      allow write: if isOrganizer();
+    }
+    match /gwimg/{photoId} {
+      allow read: if isMember();
+      allow write: if isOrganizer();
+    }
+
+    // Room code games, Daily Challenge scores and all-time scores.
+    // rooms/game1 holds the old photo list; only organizers can change it.
+    match /rooms/{roomId} {
+      allow read: if isMember() || isOrganizer();
+      allow create, update: if (isMember() && roomId != 'game1') || isOrganizer();
+      match /{rest=**} {
+        allow read: if isMember() || isOrganizer();
+        allow create, update: if (isMember() && roomId != 'game1') || isOrganizer();
+      }
+    }
+  }
+}

@@ -6,6 +6,7 @@ A fantasy basketball fan site for a 10-person friend group. Live at **weha07boyo
 ## Tech Stack
 - Pure HTML / CSS / JS — no framework, no build step
 - Firebase Firestore for real-time multiplayer state (Guess Who game)
+- Firebase Authentication (Google sign-in) + invite code for Guess Who only. Rules in `firestore.rules`, setup in `GUESS_WHO_LOGIN.md`
 - Google Fonts: Bebas Neue (display) + Poppins (body)
 - GitHub Pages + CNAME (`weha07boyoz.com`)
 

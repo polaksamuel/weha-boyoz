@@ -182,6 +182,11 @@
   .guessline { font-size: .85rem; }
   .score-big { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem, 16vw, 5rem); line-height: 1; margin: 4px 0; }
   .emoji-grid { font-size: 1.7rem; letter-spacing: 3px; line-height: 1.3; margin: 6px 0 12px; }
+  .people .who { min-width: 0; overflow-wrap: anywhere; }
+  .people .act { flex: 0 0 auto; align-self: center; }
+  .acct { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 14px; }
+  .acct .muted { font-size: .8rem; overflow-wrap: anywhere; }
+  .admin-code { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: .15em; color: var(--brand); }
   @media (max-width: 640px) {
     body { padding: 101px 12px 24px; }
     .card { padding: 14px; }
@@ -247,6 +252,79 @@
         </div>
         <div id="homeMsg" class="msg bad" role="status"></div>
       </div>
+
+      <div class="mode">
+        <h2>📨 Invite a friend</h2>
+        <p class="muted">Only people with the group's invite code can play. Send it to someone you know.</p>
+        <button id="shareInviteBtn" class="secondary" style="width:100%">Send the invite code</button>
+        <div id="inviteCodeMsg" class="msg muted" role="status"></div>
+      </div>
+
+      <button id="adminBtn" class="secondary" style="display:none;width:100%;margin-top:14px">⚙️ Members and invite code</button>
+      <div class="acct">
+        <span id="signedInAs" class="muted"></span>
+        <button id="signOutBtn" class="small secondary">Sign out</button>
+      </div>
+    </section>
+
+    <!-- SIGN IN -->
+    <section id="scrSignIn" class="screen">
+      <h2>Sign in to play</h2>
+      <p class="muted">Guess Who is just for the group. Sign in with your Google account, then enter the group's invite code once.</p>
+      <button id="googleBtn" class="big">Sign in with Google</button>
+      <p class="muted" style="font-size:.85rem;margin-top:12px">Opened this from a link inside an app like Instagram? Open it in Safari or Chrome instead, because Google won't sign you in there.</p>
+      <div id="signInMsg" class="msg bad" role="status"></div>
+    </section>
+
+    <!-- INVITE CODE -->
+    <section id="scrJoin" class="screen">
+      <h2>Enter the invite code</h2>
+      <p id="joinHelp" class="muted">Ask someone in the group for the code. You only need it once.</p>
+      <div id="joinRow" class="row">
+        <input id="joinCodeInput" type="text" maxlength="20" placeholder="Invite code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Invite code"/>
+        <button id="joinCodeBtn">Join</button>
+      </div>
+      <button id="joinAdminBtn" class="big secondary" style="display:none;margin-top:10px">Join as the organizer (no code needed)</button>
+      <div id="joinMsg" class="msg bad" role="status"></div>
+      <div class="acct">
+        <span id="joinEmail" class="muted"></span>
+        <button id="joinSignOutBtn" class="small secondary">Use another account</button>
+      </div>
+    </section>
+
+    <!-- ORGANIZER: members, invite code, photo copy -->
+    <section id="scrAdmin" class="screen">
+      <h2>⚙️ Members and invite code</h2>
+      <p class="muted">Only you see this page.</p>
+
+      <div class="mode">
+        <h2>Invite code</h2>
+        <p class="muted" style="margin-bottom:4px">Code people enter now:</p>
+        <div id="adminCode" class="admin-code">…</div>
+        <div class="row" style="margin-top:8px">
+          <input id="adminCodeInput" type="text" maxlength="20" placeholder="New code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="New invite code"/>
+          <button id="adminCodeSaveBtn">Save</button>
+        </div>
+        <button id="adminCodeRandomBtn" class="secondary" style="width:100%;margin-top:8px">Make a new random code</button>
+        <p class="muted" style="font-size:.85rem;margin-top:8px">4 to 20 letters and numbers. Changing the code doesn't remove anyone who already joined.</p>
+        <div id="adminCodeMsg" class="msg" role="status"></div>
+      </div>
+
+      <div class="mode">
+        <h2>Members (<span id="adminCount">0</span>)</h2>
+        <p class="muted">The name each person picked is the one their scores show.</p>
+        <ul id="adminMembers" class="people"><li>Loading…</li></ul>
+        <div id="adminMembersMsg" class="msg" role="status"></div>
+      </div>
+
+      <div class="mode">
+        <h2>Copy the photos into Firebase</h2>
+        <p class="muted">Do this once, on a computer on Wi-Fi. It saves just the face from each yearbook photo where only members can load it, and takes a few minutes. You can run it again safely.</p>
+        <button id="copyBtn" class="big">Copy the photos</button>
+        <div id="copyMsg" class="msg muted" role="status"></div>
+      </div>
+
+      <button id="adminBackBtn" class="secondary" style="margin-top:14px">Back</button>
     </section>
 
     <!-- NAME -->
@@ -394,9 +472,13 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js";
 import {
-  getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, onSnapshot,
+  getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot,
   runTransaction, serverTimestamp, deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC_YzaooeCA-VpI3gZgpQ7F3QoJzmlbe0s",
@@ -408,6 +490,7 @@ const firebaseConfig = {
 };
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
+const auth = getAuth(app);
 
 /* =============== Settings =============== */
 // The saved yearbook photos (answer + page + crop) live here. Sam's old setup made them.
@@ -465,7 +548,7 @@ function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({"&":"&
 function cleanName(s){ return String(s || '').replace(/\s+/g, ' ').trim(); }
 function nameKey(s){ return cleanName(s).toLowerCase(); }
 function tsMs(v){ return (v && typeof v.toMillis === 'function') ? v.toMillis() : (typeof v === 'number' ? v : 0); }
-const SCREENS = ['scrHome','scrName','scrLoading','scrLobby','scrQuestion','scrDone','scrDaily','scrAllTime'];
+const SCREENS = ['scrHome','scrName','scrLoading','scrLobby','scrQuestion','scrDone','scrDaily','scrAllTime','scrSignIn','scrJoin','scrAdmin'];
 function show(id){ SCREENS.forEach(s => $(s).classList.toggle('on', s === id)); window.scrollTo(0, 0); }
 function loading(msg, withBack){ $('loadingMsg').textContent = msg; $('loadingBackBtn').style.display = withBack ? '' : 'none'; show('scrLoading'); }
 function setUrl(search){ history.replaceState(null, '', location.pathname + search); }
@@ -515,12 +598,17 @@ function loadImage(url){
   }
   return imgCache.get(url);
 }
-function drawCrop(cv, img, crop){
+// The part of a yearbook page that a saved crop covers, in pixels.
+function cropRect(img, crop){
   const c = normalizeCrop(crop);
   const W = img.naturalWidth, H = img.naturalHeight;
   const sx = Math.round(Math.min(c.xPct, 0.99) * W), sy = Math.round(Math.min(c.yPct, 0.99) * H);
   const sw = Math.max(1, Math.round(Math.min(c.wPct, 1 - c.xPct) * W));
   const sh = Math.max(1, Math.round(Math.min(c.hPct, 1 - c.yPct) * H));
+  return { sx, sy, sw, sh };
+}
+function drawCrop(cv, img, crop){
+  const { sx, sy, sw, sh } = cropRect(img, crop);
   const scale = Math.max(1, 640 / sw);
   cv.width = Math.round(sw * scale); cv.height = Math.round(sh * scale);
   const g = cv.getContext('2d');
@@ -528,20 +616,39 @@ function drawCrop(cv, img, crop){
   g.drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
 }
 let drawToken = 0;
+// Photos copied into Firebase (gwimg/{id}) are just the face, so they're drawn whole.
+// Until the copy has been made, or if one is missing, the yearbook page is used.
+const copiedImg = new Map();
+function photoImage(photo){
+  const page = () => photo.pageImage
+    ? loadImage(resolveUrl(photo.pageImage)).then(img => ({ img, crop: photo.crop }))
+    : Promise.reject(new Error('no photo'));
+  if (!photo.pid || !photo.copied) return page();
+  if (!copiedImg.has(photo.pid)) {
+    const p = getDoc(doc(db, 'gwimg', photo.pid)).then(s => {
+      const url = s.exists() && s.data().img;
+      if (!url) throw new Error('not copied');
+      return loadImage(url).then(img => ({ img, crop: null }));
+    });
+    copiedImg.set(photo.pid, p);
+    p.catch(() => copiedImg.delete(photo.pid));
+  }
+  return copiedImg.get(photo.pid).catch(page);
+}
 async function showPhoto(photo){
   const token = ++drawToken;
   const cv = $('canvas'), msg = $('photoMsg');
   try {
-    const img = await loadImage(resolveUrl(photo.pageImage));
+    const { img, crop } = await photoImage(photo);
     if (token !== drawToken) return;
-    drawCrop(cv, img, photo.crop);
+    drawCrop(cv, img, crop);
     cv.style.display = ''; msg.style.display = 'none';
   } catch {
     if (token !== drawToken) return;
     cv.style.display = 'none'; msg.style.display = ''; msg.textContent = "This photo didn't load. Pick your best guess.";
   }
 }
-function preload(photo){ if (photo) loadImage(resolveUrl(photo.pageImage)).catch(() => {}); }
+function preload(photo){ if (photo) photoImage(photo).catch(() => {}); }
 
 /* The list of saved photos. Cached for a few hours so the page loads fast. */
 let bankPromise = null;
@@ -557,12 +664,40 @@ function applyNameFixes(rounds, fixes){
              secret: (f.secret || []).map(cleanName).filter(Boolean), remove: !!f.remove };
   });
 }
+// Once the organizer has copied the photos, the list (with name fixes) is one
+// members-only document, gwbank/all. Until then, the old list and guesswho-names.json are used.
+const COPIED_BANK = doc(db, 'gwbank', 'all');
+const COPIED_CACHE = 'gwBank2';
 function loadBank(){
   if (!bankPromise) {
-    bankPromise = Promise.all([loadSavedPhotos(), loadNameFixes()]).then(([rounds, fixes]) => applyNameFixes(rounds, fixes));
+    bankPromise = loadCopiedBank().then(b => b ||
+      Promise.all([loadSavedPhotos(), loadNameFixes()]).then(([rounds, fixes]) => applyNameFixes(rounds, fixes)));
     bankPromise.catch(() => { bankPromise = null; });
   }
   return bankPromise;
+}
+function copiedRounds(list){
+  return (list || []).map(r => {
+    const answer = cleanName(r.answer);
+    return { id: String(r.id || ''), answer, name: cleanName(r.name) || answer,
+             alts: (r.also || []).map(cleanName).filter(Boolean), secret: (r.secret || []).map(cleanName).filter(Boolean),
+             remove: !!r.remove, pageImage: r.pageImage || '', crop: normalizeCrop(r.crop), copied: !r.remove };
+  }).filter(r => r.id && r.answer)
+    .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+async function loadCopiedBank(){
+  try {
+    const c = JSON.parse(localStorage.getItem(COPIED_CACHE) || 'null');
+    if (c && Date.now() - c.ts < 6 * 3600e3 && Array.isArray(c.rounds) && c.rounds.length >= PHOTOS_PER_GAME) return copiedRounds(c.rounds);
+  } catch {}
+  let snap;
+  try { snap = await getDoc(COPIED_BANK); } catch (e) { console.warn(e); return null; }
+  if (!snap.exists()) return null;
+  const raw = snap.data().rounds || [];
+  const rounds = copiedRounds(raw);
+  if (rounds.length < PHOTOS_PER_GAME) return null;
+  try { localStorage.setItem(COPIED_CACHE, JSON.stringify({ ts: Date.now(), rounds: raw })); } catch {}
+  return rounds;
 }
 async function loadSavedPhotos(){
   try {
@@ -630,7 +765,7 @@ function buildPhotos(bank, rnd, count){
       if (others.length === 3) break;
     }
     const choices = shuffle([name, ...others], rnd);
-    out.push({ pageImage: r.pageImage, crop: r.crop, choices, correct: choices.indexOf(name), key: k,
+    out.push({ pid: r.id || '', copied: !!r.copied, pageImage: r.pageImage || '', crop: r.crop, choices, correct: choices.indexOf(name), key: k,
                alts: r.alts || [], secret: r.secret || [] });
   }
   return out;
@@ -806,6 +941,7 @@ function saveName(id, name){
   playerPick = id; playerName = name;
   localStorage.setItem('playerPick', id); localStorage.setItem('playerName', name);
   $('whoName').textContent = name;
+  if (me && member) { member.pick = id; member.name = name; updateDoc(doc(db, 'members', me.uid), { pick: id, name }).catch(e => console.warn(e)); }
   if (changed) relabelToday();
   if (id !== GUEST) carryOverScores(id, name);
   const next = afterName; afterName = null;
@@ -1360,17 +1496,306 @@ $('modeHardBtn').addEventListener('click', () => pickRoomMode('hard'));
 $('lobbyLeaveBtn').addEventListener('click', goHome);
 $('doneLeaveBtn').addEventListener('click', goHome);
 
+/* =====================================================================
+   SIGN-IN AND INVITE CODE
+   Everyone signs in with Google. The first time, they enter the group's
+   invite code, which saves members/{uid}. Firebase's rules check the code
+   and only let members load the photos, names and scores, so the code
+   can't be skipped by changing this page.
+   The organizer is anyone whose Google email is a document ID in gwadmins
+   (added by hand in the Firebase console). They can change the code,
+   see and remove members, and copy the photos into Firebase.
+   ===================================================================== */
+let me = null;          // the signed-in Google account
+let member = null;      // members/{uid}
+let isOrganizer = false;
+const inviteRef = doc(db, 'gwsecret', 'invite');
+const PENDING_INVITE = 'gwInvite';
+const INVITE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+
+// An invite link (play.html?invite=CODE) fills in the code for the join screen.
+if (params.get('invite')) {
+  const c = cleanCode(params.get('invite'));
+  if (c) localStorage.setItem(PENDING_INVITE, c);
+  params.delete('invite');
+  const q = params.toString();
+  history.replaceState(null, '', location.pathname + (q ? '?' + q : ''));
+}
+
+function startSignIn(){
+  loading('Loading…');
+  getRedirectResult(auth).catch(e => { console.warn(e); signInError(e); });
+  onAuthStateChanged(auth, user => { onAccount(user).catch(e => { console.warn(e); loading("Couldn't check your sign-in. Check your connection and reload the page."); }); });
+}
+async function onAccount(user){
+  me = user; member = null; isOrganizer = false;
+  if (!user) { leaveRoom(true); show('scrSignIn'); return; }
+  loading('Signing you in…');
+  const email = (user.email || '').toLowerCase();
+  const [memberSnap, organizer] = await Promise.all([
+    getDoc(doc(db, 'members', user.uid)),
+    email ? getDoc(doc(db, 'gwadmins', email)).then(s => s.exists()).catch(() => false) : Promise.resolve(false)
+  ]);
+  if (me !== user) return;
+  isOrganizer = organizer;
+  if (memberSnap.exists()) { member = memberSnap.data(); enterGame(); }
+  else showJoin();
+}
+function signInError(e){
+  const code = e && e.code;
+  if (!code || code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return;
+  $('signInMsg').textContent = code === 'auth/unauthorized-domain' || code === 'auth/operation-not-allowed'
+    ? "Google sign-in isn't switched on for this site yet."
+    : "Couldn't sign in. Try again.";
+}
+async function googleSignIn(){
+  $('signInMsg').textContent = '';
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try { await signInWithPopup(auth, provider); }
+  catch (e) {
+    if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) {
+      try { await signInWithRedirect(auth, provider); return; } catch (e2) { e = e2; }
+    }
+    console.warn(e); signInError(e);
+  }
+}
+async function doSignOut(){
+  leaveRoom();
+  // Forget this account's name and cached photo list, so the next person on this phone starts fresh.
+  playerPick = ''; playerName = '';
+  ['playerPick', 'playerName', 'gwBank', COPIED_CACHE].forEach(k => localStorage.removeItem(k));
+  bankPromise = null; copiedImg.clear(); imgCache.clear();
+  try { await signOut(auth); } catch (e) { console.warn(e); }
+}
+$('googleBtn').addEventListener('click', googleSignIn);
+$('signOutBtn').addEventListener('click', doSignOut);
+$('joinSignOutBtn').addEventListener('click', doSignOut);
+
+async function showJoin(){
+  $('joinMsg').textContent = '';
+  $('joinEmail').textContent = 'Signed in as ' + (me.email || 'your Google account');
+  $('joinAdminBtn').style.display = isOrganizer ? '' : 'none';
+  $('joinHelp').textContent = isOrganizer
+    ? "You're the organizer, so you can join without a code. Then make the code for everyone else."
+    : 'Ask someone in the group for the code. You only need it once.';
+  let blocked = false;
+  try { blocked = (await getDoc(doc(db, 'gwblocked', me.uid))).exists(); } catch {}
+  if (blocked) {
+    $('joinRow').style.display = 'none';
+    $('joinHelp').textContent = 'This account was removed from the game. Ask the group if you think that was a mistake.';
+    show('scrJoin');
+    return;
+  }
+  $('joinRow').style.display = '';
+  $('joinCodeInput').value = localStorage.getItem(PENDING_INVITE) || '';
+  show('scrJoin');
+  if ($('joinCodeInput').value && !isOrganizer) joinWithCode($('joinCodeInput').value);
+}
+async function joinWithCode(raw){
+  const code = cleanCode(raw);
+  if (!isOrganizer && code.length < 4) { $('joinMsg').textContent = 'Type the invite code first.'; return; }
+  $('joinMsg').textContent = '';
+  $('joinCodeBtn').disabled = $('joinAdminBtn').disabled = true;
+  const data = { uid: me.uid, email: (me.email || '').toLowerCase(), googleName: (me.displayName || '').slice(0, 60),
+                 pick: playerPick || '', name: playerPick ? (playerName || '').slice(0, 40) : '', code, joinedAt: serverTimestamp() };
+  try {
+    await setDoc(doc(db, 'members', me.uid), data);
+    localStorage.removeItem(PENDING_INVITE);
+    member = data;
+    enterGame();
+  } catch (e) {
+    console.warn(e);
+    localStorage.removeItem(PENDING_INVITE);
+    $('joinMsg').textContent = e && e.code === 'permission-denied'
+      ? "That code didn't work. Check it with the group."
+      : "Couldn't join. Check your connection and try again.";
+  } finally { $('joinCodeBtn').disabled = $('joinAdminBtn').disabled = false; }
+}
+$('joinCodeBtn').addEventListener('click', () => joinWithCode($('joinCodeInput').value));
+$('joinCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinCodeBtn').click(); });
+$('joinCodeInput').addEventListener('input', e => { e.target.value = cleanCode(e.target.value); });
+$('joinAdminBtn').addEventListener('click', () => joinWithCode($('joinCodeInput').value));
+
+// The name saved with the account wins, so it follows the player to a new phone.
+// A phone that already had a name passes it to a new account.
+function enterGame(){
+  if (member.pick) {
+    playerPick = member.pick; playerName = member.name || '';
+    localStorage.setItem('playerPick', playerPick); localStorage.setItem('playerName', playerName);
+  } else if (playerPick) {
+    member.pick = playerPick; member.name = playerName;
+    updateDoc(doc(db, 'members', me.uid), { pick: playerPick, name: playerName }).catch(e => console.warn(e));
+  }
+  $('signedInAs').textContent = 'Signed in as ' + (me.email || 'your Google account');
+  $('adminBtn').style.display = isOrganizer ? '' : 'none';
+  if (isDev && isOrganizer) $('devBox').style.display = 'block';
+  const q = new URLSearchParams(location.search);
+  if (q.get('room')) needName(() => joinRoom(q.get('room')));
+  else if (q.has('daily')) needName(() => startDaily(q.get('daily')));
+  else if (!playerPick) askName(goHome);
+  else goHome();
+}
+
+// Members can send the code to someone they know. It's only shown after signing in.
+$('shareInviteBtn').addEventListener('click', async () => {
+  const msg = $('inviteCodeMsg'); msg.textContent = '';
+  let code = '';
+  try { const s = await getDoc(inviteRef); code = s.exists() ? cleanCode(s.data().code) : ''; } catch (e) { console.warn(e); }
+  if (!code) { msg.textContent = "There's no invite code yet. Ask the organizer to make one."; return; }
+  const url = `${location.origin}${location.pathname}?invite=${code}`;
+  shareOrCopy(`Join our Guess Who game. Sign in with Google and use invite code ${code}.`, url, msg);
+});
+
+/* =============== Organizer page =============== */
+$('adminBtn').addEventListener('click', showAdmin);
+$('adminBackBtn').addEventListener('click', goHome);
+async function showAdmin(){
+  if (!isOrganizer) return;
+  leaveRoom(); setUrl('');
+  $('adminCodeMsg').textContent = ''; $('adminMembersMsg').textContent = ''; $('copyMsg').textContent = '';
+  show('scrAdmin');
+  loadAdminCode();
+  loadMembers();
+}
+async function loadAdminCode(){
+  try { const s = await getDoc(inviteRef); $('adminCode').textContent = s.exists() && s.data().code ? s.data().code : 'None yet'; }
+  catch (e) { console.warn(e); $('adminCode').textContent = '?'; $('adminCodeMsg').textContent = "Couldn't load the code."; }
+}
+async function saveCode(code){
+  const msg = $('adminCodeMsg');
+  code = cleanCode(code);
+  if (code.length < 4) { msg.className = 'msg bad'; msg.textContent = 'Use 4 to 20 letters and numbers.'; return; }
+  try {
+    await setDoc(inviteRef, { code, at: serverTimestamp() });
+    $('adminCode').textContent = code; $('adminCodeInput').value = '';
+    msg.className = 'msg good'; msg.textContent = 'Saved. New people use this code from now on.';
+  } catch (e) { console.warn(e); msg.className = 'msg bad'; msg.textContent = "Couldn't save the code."; }
+}
+$('adminCodeSaveBtn').addEventListener('click', () => saveCode($('adminCodeInput').value));
+$('adminCodeInput').addEventListener('input', e => { e.target.value = cleanCode(e.target.value); });
+$('adminCodeRandomBtn').addEventListener('click', () => {
+  let c = ''; for (let i = 0; i < 6; i++) c += INVITE_LETTERS[Math.floor(Math.random() * INVITE_LETTERS.length)];
+  saveCode(c);
+});
+function memberLabel(m){
+  if (m.pick === GUEST) return 'Guest';
+  return rosterNick(m.pick) || m.name || 'No name picked yet';
+}
+async function loadMembers(){
+  const box = $('adminMembers'), msg = $('adminMembersMsg');
+  box.innerHTML = '<li>Loading…</li>';
+  let list;
+  try {
+    await loadRoster();
+    const qs = await getDocs(collection(db, 'members'));
+    list = qs.docs.map(d => ({ uid: d.id, ...d.data() }));
+  } catch (e) { console.warn(e); box.innerHTML = ''; msg.className = 'msg bad'; msg.textContent = "Couldn't load the members."; return; }
+  list.sort((a, b) => tsMs(a.joinedAt) - tsMs(b.joinedAt));
+  $('adminCount').textContent = list.length;
+  box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<li>No one yet.</li>'; return; }
+  const fmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', year: 'numeric' });
+  for (const m of list) {
+    const li = document.createElement('li');
+    const joined = tsMs(m.joinedAt) ? 'joined ' + fmt.format(new Date(tsMs(m.joinedAt))) : '';
+    const sub = [m.googleName, m.email, joined].filter(Boolean).join(' · ');
+    li.innerHTML = `<span class="who"><strong>${escapeHtml(memberLabel(m))}</strong><span class="sub">${escapeHtml(sub)}</span></span>`;
+    if (m.uid === me.uid) { li.classList.add('me'); }
+    else {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'small secondary act'; b.textContent = 'Remove';
+      b.addEventListener('click', () => removeMember(m));
+      li.appendChild(b);
+    }
+    box.appendChild(li);
+  }
+}
+async function removeMember(m){
+  const label = memberLabel(m) + (m.email ? ` (${m.email})` : '');
+  if (!confirm(`Remove ${label}? They won't be able to play again with this Google account.`)) return;
+  const msg = $('adminMembersMsg');
+  try {
+    await setDoc(doc(db, 'gwblocked', m.uid), { email: m.email || '', at: serverTimestamp() });
+    await deleteDoc(doc(db, 'members', m.uid));
+    msg.className = 'msg good'; msg.textContent = `Removed ${memberLabel(m)}. If they know the code, think about changing it.`;
+  } catch (e) { console.warn(e); msg.className = 'msg bad'; msg.textContent = "Couldn't remove them."; }
+  loadMembers();
+}
+
+/* Copy the photos: one small JPEG of each saved crop goes to gwimg/{id}, and the
+   photo list with its name fixes goes to gwbank/all. The ids and order stay the
+   same, so each day's Daily Challenge keeps the same photos. */
+function loadPlainImage(url){
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => rej(new Error('image ' + url)); img.src = url; });
+}
+function cropToJpeg(img, crop){
+  const { sx, sy, sw, sh } = cropRect(img, crop);
+  const scale = Math.min(1, 640 / sw);
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(sw * scale)); cv.height = Math.max(1, Math.round(sh * scale));
+  const g = cv.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  let q = 0.85, url = cv.toDataURL('image/jpeg', q);
+  while (url.length > 700000 && q > 0.4) { q -= 0.15; url = cv.toDataURL('image/jpeg', q); }
+  if (url.length > 900000) throw new Error('photo too big');
+  return url;
+}
+async function copyPhotos(){
+  const btn = $('copyBtn'), msg = $('copyMsg');
+  btn.disabled = true; msg.className = 'msg muted'; msg.textContent = 'Getting the photo list…';
+  try {
+    const qs = await getDocs(collection(db, ...BANK));
+    const rounds = [];
+    qs.forEach(d => {
+      const x = d.data() || {};
+      const answer = cleanName(x.answer);
+      if (!answer || !x.pageImage) return;
+      rounds.push({ id: d.id, answer, pageImage: x.pageImage, crop: normalizeCrop(x.crop) });
+    });
+    rounds.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    const bank = applyNameFixes(rounds, await loadNameFixes());
+    const toCopy = bank.filter(r => !r.remove);
+    const byPage = new Map();
+    toCopy.forEach(r => { if (!byPage.has(r.pageImage)) byPage.set(r.pageImage, []); byPage.get(r.pageImage).push(r); });
+    let done = 0; const failed = [];
+    for (const [page, list] of byPage) {
+      let img = null;
+      try { img = await loadPlainImage(resolveUrl(page)); } catch { failed.push(...list.map(r => r.id)); done += list.length; continue; }
+      for (const r of list) {
+        try { await setDoc(doc(db, 'gwimg', r.id), { img: cropToJpeg(img, r.crop), at: serverTimestamp() }); }
+        catch (e) { console.warn(r.id, e); failed.push(r.id); }
+        done++;
+        msg.textContent = `Copied ${done} of ${toCopy.length} photos…`;
+      }
+      img.src = '';
+    }
+    await setDoc(COPIED_BANK, {
+      rounds: bank.map(r => ({ id: r.id, answer: r.answer, name: r.name, also: r.alts, secret: r.secret, remove: r.remove, pageImage: r.pageImage, crop: r.crop })),
+      count: bank.length, at: serverTimestamp()
+    });
+    ['gwBank', COPIED_CACHE].forEach(k => localStorage.removeItem(k));
+    bankPromise = null; copiedImg.clear();
+    msg.className = failed.length ? 'msg bad' : 'msg good';
+    msg.textContent = failed.length
+      ? `Copied ${toCopy.length - failed.length} of ${toCopy.length}. These didn't copy: ${failed.join(', ')}. Run it again to retry them.`
+      : `Done. All ${toCopy.length} photos are copied. Play today's challenge to check they look right.`;
+  } catch (e) {
+    console.warn(e); msg.className = 'msg bad'; msg.textContent = "The copy stopped. Check your connection and run it again.";
+  } finally { btn.disabled = false; }
+}
+$('copyBtn').addEventListener('click', copyPhotos);
+
 /* =============== Start up =============== */
 const isDev = params.has('dev');
-if (params.get('room')) needName(() => joinRoom(params.get('room')));
-else if (params.has('daily')) needName(() => startDaily(params.get('daily')));
-else if (!playerPick) askName(goHome);
-else goHome();
 loadRoster();
+startSignIn();
 
 /* =============== DEV: add a photo to the game (play.html?dev) =============== */
 if (isDev) {
-  const devBox = $('devBox'); devBox.style.display = 'block';
+  const devBox = $('devBox');
   const sl = ['xPct', 'yPct', 'wPct', 'hPct'].map($);
   const devCanvas = $('devCanvas');
   let devImg = null, devUrl = '';

@@ -79,6 +79,15 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
 
 ## 🔥 Immediate
 
+- [ ] Guess Who sign-in (Dec 24): play.html now asks for Google sign-in and the
+      group's invite code; the organizer page lists members, changes the code and
+      copies the photos into Firebase. Matt: do the Firebase steps in
+      GUESS_WHO_LOGIN.md (turn on Google sign-in, add the site, add yourself to
+      gwadmins, merge, paste firestore.rules, make the code, copy the photos)
+- [ ] After the photo copy is checked: remove images/pages/ and
+      guesswho-names.json from the site, and the page fallback in play.html
+- [ ] Decide whether to clear the yearbook pages from the repo's public history
+- [ ] admin.html stops working once firestore.rules is published (it isn't needed)
 - [ ] Matt: set up Google Search Console for weha07boyoz.com and ask Google to
       remove play.html, images/pages/ and guesswho-names.json for now (the
       noindex and robots.txt keep them out once Google checks again). If
