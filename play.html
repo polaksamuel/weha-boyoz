@@ -164,6 +164,7 @@
   .people li { display: flex; justify-content: space-between; gap: 10px; background: #0f1430; border: 1px solid var(--rim); border-radius: 10px; padding: 10px 12px; }
   .people li.me { border-color: var(--brand); }
   .people .sub { display: block; font-size: .8rem; opacity: .75; margin-top: 2px; }
+  .people .score { white-space: nowrap; text-align: right; }
   .people .mini { display: block; font-size: .8rem; letter-spacing: 1px; margin-top: 2px; }
   .stage { display: flex; align-items: center; justify-content: center; min-height: 160px; }
   canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 52vh; margin: 0 auto; }
@@ -348,8 +349,10 @@
     <!-- ALL-TIME SCORES -->
     <section id="scrAllTime" class="screen">
       <h2 id="allTimeTitle">🏆 All-time scores</h2>
-      <p class="muted">Average of every Daily Challenge played, as a percent of a perfect score. Guests aren't counted.</p>
+      <p class="muted">Each row shows points from every Daily Challenge played, out of a perfect score, and the percent. Ranked by percent, once you've played 3 days. Guests aren't counted.</p>
       <ul id="allTimeBoard" class="people"><li>Loading…</li></ul>
+      <p id="allTimeUnrankedNote" class="muted" style="display:none;margin:14px 0 6px">Not ranked yet (fewer than 3 days played)</p>
+      <ul id="allTimeUnranked" class="people" style="display:none"></ul>
       <div id="allTimeMsg" class="msg bad" role="status"></div>
       <button id="allTimeBackBtn" class="secondary">Back</button>
     </section>
@@ -1043,14 +1046,16 @@ async function carryOverScores(id, name){
 }
 function nextDay(d){ return new Date(Date.parse(d + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10); }
 
-// Turns the saved records into ranked rows: best average percent first,
+// Players need this many days played to be ranked on the all-time list.
+const ALLTIME_MIN_DAYS = 3;
+// Turns the saved records into rows: best average percent first,
 // then more days played, then name.
 function allTimeRows(records){
   return records.map(r => {
     const days = Object.values(r.days || {}).filter(v => v && v.of > 0);
     const s = days.reduce((a, v) => a + (Number(v.s) || 0), 0);
     const of = days.reduce((a, v) => a + Number(v.of), 0);
-    return { id: r.id, name: rosterNick(r.id) || r.name || 'Player', played: days.length, pct: of ? Math.round(s / of * 100) : 0 };
+    return { id: r.id, name: rosterNick(r.id) || r.name || 'Player', played: days.length, s, of, pct: of ? Math.round(s / of * 100) : 0 };
   }).filter(r => r.played > 0)
     .sort((a, b) => b.pct - a.pct || b.played - a.played || a.name.localeCompare(b.name));
 }
@@ -1060,15 +1065,28 @@ async function showAllTime(from){
   $('allTimeTitle').textContent = DAILY_EASY_ON ? '🏆 All-time Hard scores' : '🏆 All-time scores';
   $('allTimeMsg').textContent = '';
   $('allTimeBoard').innerHTML = '<li>Loading…</li>';
+  $('allTimeUnrankedNote').style.display = 'none';
+  $('allTimeUnranked').style.display = 'none';
+  $('allTimeUnranked').innerHTML = '';
   show('scrAllTime');
   try {
     await loadRoster();
     const qs = await getDocs(collection(db, 'rooms', 'alltime-hard', 'scores'));
     const recs = []; qs.forEach(d => recs.push({ id: d.id, ...d.data() }));
     const rows = allTimeRows(recs);
-    $('allTimeBoard').innerHTML = rows.length
-      ? rows.map((r, i) => `<li class="${r.id === playerPick ? 'me' : ''}"><span>${i + 1}. ${escapeHtml(r.name)}<span class="sub">${r.played} ${r.played === 1 ? 'day' : 'days'} played</span></span><strong>${r.pct}%</strong></li>`).join('')
-      : `<li>No scores yet. Play today's ${DAILY_EASY_ON ? 'Hard ' : ''}Daily Challenge to get on the board.</li>`;
+    const ranked = rows.filter(r => r.played >= ALLTIME_MIN_DAYS);
+    const unranked = rows.filter(r => r.played < ALLTIME_MIN_DAYS);
+    const rowHtml = (r, n) => `<li class="${r.id === playerPick ? 'me' : ''}"><span>${n ? n + '. ' : ''}${escapeHtml(r.name)}<span class="sub">${r.played} ${r.played === 1 ? 'day' : 'days'} played</span></span><strong class="score">${r.s}/${r.of} · ${r.pct}%</strong></li>`;
+    $('allTimeBoard').innerHTML = ranked.length
+      ? ranked.map((r, i) => rowHtml(r, i + 1)).join('')
+      : rows.length
+        ? `<li>No one has played ${ALLTIME_MIN_DAYS} days yet.</li>`
+        : `<li>No scores yet. Play today's ${DAILY_EASY_ON ? 'Hard ' : ''}Daily Challenge to get on the board.</li>`;
+    if (unranked.length) {
+      $('allTimeUnranked').innerHTML = unranked.map(r => rowHtml(r, 0)).join('');
+      $('allTimeUnrankedNote').style.display = '';
+      $('allTimeUnranked').style.display = '';
+    }
   } catch {
     $('allTimeBoard').innerHTML = '';
     $('allTimeMsg').textContent = "Couldn't load the all-time scores.";
