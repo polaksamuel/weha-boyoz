@@ -52,6 +52,10 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       Guest. Their Hard scores count on the all-time list. They're only in
       play.html (the FRIENDS list), not players.json, so the rest of the
       site stays league-only (Dec 24)
+- [x] Guess Who all-time list shows points beside the percent ("27/30 · 90%",
+      Scott's ask), and only players with 3 or more days played are ranked.
+      Players with fewer days are listed below the ranked list. Change
+      ALLTIME_MIN_DAYS in play.html to change the minimum (Dec 24)
 - [x] Link previews: every page has a description, a preview image
       (images/og-image.png, basketball + league name, no photos or names)
       and a basketball icon (favicon.svg, favicon.ico, apple-touch-icon.png).
