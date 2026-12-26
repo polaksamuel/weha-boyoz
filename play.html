@@ -234,6 +234,8 @@
         <button id="dailyBtn" class="big">Easy: pick from 4 names</button>
         <button id="dailyHardBtn" class="big secondary" style="margin-top:8px">Play today's challenge</button>
         <p id="dailyNote" class="muted" style="margin:8px 0 0;font-size:.85rem">Easy and Hard use different photos, so you can play both.</p>
+        <button id="seeleyBtn" class="secondary" style="width:100%;margin-top:8px" aria-pressed="false">💡 Seeley mode: off</button>
+        <p id="seeleyNote" class="muted" style="margin:6px 0 0;font-size:.85rem">Turn it on to get a hint (a first or last name) when you're stuck. A photo you take a hint on scores less.</p>
         <button id="homeAllTimeBtn" class="secondary" style="width:100%;margin-top:8px">🏆 All-time scores</button>
       </div>
 
@@ -307,6 +309,10 @@
       <div id="typeRow" class="row" style="display:none;margin-top:14px">
         <input id="typeInput" type="text" maxlength="40" placeholder="First and last name" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Your guess"/>
         <button id="typeBtn">Guess</button>
+      </div>
+      <div id="hintRow" style="display:none;margin-top:8px">
+        <button id="hintBtn" class="secondary" style="width:100%">💡 Seeley hint</button>
+        <div id="hintText" class="msg" style="display:none" aria-live="polite"></div>
       </div>
       <div id="qStatus" class="msg muted" role="status"></div>
       <ul id="qPeople" class="people" style="margin-top:8px"></ul>
@@ -762,6 +768,7 @@ let onType = null;
 function setAnswerMode(hard){
   $('choices').style.display = hard ? 'none' : '';
   $('typeRow').style.display = hard ? '' : 'none';
+  $('hintRow').style.display = 'none';   // only the Daily Challenge shows hints (Seeley mode)
 }
 function resetTyped(){ $('typeInput').value = ''; }
 function lockTyped(locked, text){
@@ -838,9 +845,11 @@ function goHome(){
   $('dailyNote').style.display = DAILY_EASY_ON ? '' : 'none';
   $('dailyHardBtn').classList.toggle('secondary', DAILY_EASY_ON);
   $('dailyHardBtn').style.marginTop = DAILY_EASY_ON ? '8px' : '0';
+  showSeeley();
   show('scrHome');
 }
 $('dailyBtn').addEventListener('click', () => needName(() => startDaily('easy')));
+$('seeleyBtn').addEventListener('click', () => { localStorage.setItem('gwSeeley', seeleyOn() ? '0' : '1'); showSeeley(); });
 $('dailyHardBtn').addEventListener('click', () => needName(() => startDaily('hard')));
 $('createBtn').addEventListener('click', () => needName(createAndJoin));
 $('joinBtn').addEventListener('click', () => needName(() => joinRoom($('codeInput').value)));
@@ -875,7 +884,49 @@ function dailyPhotos(bank, date, mode){
   return buildPhotos(rest.length >= count * 2 ? rest : bank, seededRandom('weha-daily-hard-' + date), count);
 }
 
-let daily = null;   // { mode, date, photos, st: { date, picks:[index or typed text], done, streak, posted } }
+/* =============== Seeley mode: hints in the Daily Challenge =============== */
+// Turned on with the Seeley mode button on the start screen (saved on this phone). While it's on,
+// each Daily Challenge photo has a hint button that shows the classmate's first name or last name.
+// Which one is picked at random, but the same for everyone that day, and a photo gets one hint at most.
+// Hints are only in the typed (Hard) Daily Challenge, never with pick-from-4, so help doesn't stack.
+// A hinted photo only scores the part of the name you didn't see (from DAILY_HARD_PTS: full 3 = last 2 + first 1):
+// first name shown -> up to 2 for the last name; last name shown -> up to 1 for the first name.
+// A secret nickname on a hinted photo scores like the full name: no double points.
+const HINT_PTS = {
+  first: { secret: 2, full: 2, last: 2, nearfull: 1, close: 1, first: 0, miss: 0 },   // first name was shown: points for the last name
+  last:  { secret: 1, full: 1, nearfull: 1, first: 1, last: 0, close: 0, miss: 0 }    // last name was shown: points for the first name
+};
+function seeleyOn(){ return localStorage.getItem('gwSeeley') === '1'; }
+function showSeeley(){
+  const on = seeleyOn();
+  $('seeleyBtn').textContent = on ? '💡 Seeley mode: on' : '💡 Seeley mode: off';
+  $('seeleyBtn').setAttribute('aria-pressed', String(on));
+  $('seeleyBtn').classList.toggle('secondary', !on);
+  $('seeleyNote').textContent = on
+    ? `Each photo has a hint button${DAILY_EASY_ON ? ' in Hard' : ''}. A hinted photo only scores the part of the name you didn't see.`
+    : `Turn it on to get a hint (a first or last name) when you're stuck${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on scores less.`;
+}
+// The name split into first and last for a hint, or null for a one-word name.
+function hintParts(name){
+  const words = cleanName(name).split(' ').filter(w => !SUFFIXES.has(w.toLowerCase().replace(/[^a-z]/g, '')));
+  return words.length > 1 ? { first: words[0], last: words[words.length - 1] } : null;
+}
+// Which half today's hint for photo i shows: 'first' or 'last' (null if the name has one word).
+function hintKind(date, i, photo){
+  if (!hintParts(photo.choices[photo.correct])) return null;
+  return seededRandom(`weha-seeley-${date}-${i}`)() < 0.5 ? 'first' : 'last';
+}
+function hintHtml(photo, kind){
+  const parts = hintParts(photo.choices[photo.correct]);
+  return `💡 ${kind === 'first' ? 'First' : 'Last'} name: <strong>${escapeHtml(parts[kind])}</strong>. Type the full name.`;
+}
+// Photos answered with a hint.
+function dailyHints(){
+  const h = daily.st.hints || {};
+  return daily.st.picks.filter((_, i) => h[i]).length;
+}
+
+let daily = null;   // { mode, date, photos, st: { date, picks:[index or typed text], hints:{ index: 'first'|'last' }, done, streak, posted } }
 let unsubBoard = null;
 
 async function startDaily(mode){
@@ -898,9 +949,15 @@ function dailyResult(i){
   if (daily.mode === 'hard') return gradePhoto(p, pick);
   return pick === p.correct ? 'full' : 'miss';
 }
+function dailyPts(i){
+  const r = dailyResult(i);
+  if (daily.mode !== 'hard') return r === 'full' ? 1 : 0;
+  const h = daily.st.hints && daily.st.hints[i];
+  return h ? HINT_PTS[h][r] : DAILY_HARD_PTS[r];
+}
 function dailyScore(){
   let s = 0;
-  daily.st.picks.forEach((_, i) => { const r = dailyResult(i); s += daily.mode === 'hard' ? DAILY_HARD_PTS[r] : (r === 'full' ? 1 : 0); });
+  daily.st.picks.forEach((_, i) => { s += dailyPts(i); });
   return s;
 }
 function dailyQuestion(revealed){
@@ -917,6 +974,12 @@ function dailyQuestion(revealed){
   if (!revealed) { showPhoto(photo); preload(photos[i + 1]); }
   if (hard) {
     if (revealed) lockTyped(true, st.picks[i]); else { resetTyped(); lockTyped(false); }
+    const hinted = st.hints && st.hints[i];
+    const canHint = !revealed && !hinted && seeleyOn() && hintKind(daily.date, i, photo);
+    $('hintRow').style.display = (hinted || canHint) ? '' : 'none';
+    $('hintBtn').style.display = canHint ? '' : 'none';
+    $('hintText').style.display = hinted ? '' : 'none';
+    $('hintText').innerHTML = hinted ? hintHtml(photo, hinted) : '';
   } else {
     renderChoices(photo, revealed ? st.picks[i] : null, revealed);
   }
@@ -924,6 +987,10 @@ function dailyQuestion(revealed){
     const r = dailyResult(i);
     if (!hard) {
       $('qStatus').innerHTML = r === 'full' ? '<span class="good">✔ Got it.</span>' : `<span class="bad">✖ That was ${escapeHtml(name)}.</span>`;
+    } else if (st.hints && st.hints[i] && r !== 'miss') {
+      const pts = dailyPts(i);
+      const what = r === 'secret' ? 'Secret name, but no double points with a hint' : `${GRADE_TEXT[r]} with a hint`;
+      $('qStatus').innerHTML = `<span class="${pts ? 'good' : 'bad'}">💡 ${what}, +${pts}.</span> It was <strong>${escapeHtml(name)}</strong>.`;
     } else if (r === 'secret') {
       $('qStatus').innerHTML = `<span class="good">🤫 Secret name! Double points, +${DAILY_HARD_PTS.secret}.</span> It's <strong>${escapeHtml(name)}</strong>.`;
     } else if (r === 'full') {
@@ -947,13 +1014,29 @@ function dailyQuestion(revealed){
   onType = hard ? record : null;
   show('scrQuestion');
 }
+$('hintBtn').addEventListener('click', () => {
+  if (!daily || daily.mode !== 'hard') return;
+  const i = daily.st.picks.length, photo = daily.photos[i];
+  if (!photo || (daily.st.hints && daily.st.hints[i])) return;
+  const kind = hintKind(daily.date, i, photo);
+  if (!kind) return;
+  daily.st.hints = { ...(daily.st.hints || {}), [i]: kind };
+  saveDailyState();
+  $('hintBtn').style.display = 'none';
+  $('hintText').innerHTML = hintHtml(photo, kind);
+  $('hintText').style.display = '';
+  $('typeInput').focus();
+});
 $('nextBtn').addEventListener('click', () => {
   if (!daily) return;
   if (daily.st.picks.length >= daily.photos.length) finishDaily(); else dailyQuestion(false);
 });
 
 function dailyGrid(){
-  const cells = daily.st.picks.map((_, i) => ({ secret: '🟪', full: '🟩', last: '🟨', nearfull: '🟨', first: '🟨', close: '🟨', miss: '🟥' })[dailyResult(i)]);
+  // A photo answered with a hint is 🟦 if it scored, 🟥 if not.
+  const cells = daily.st.picks.map((_, i) => (daily.st.hints && daily.st.hints[i])
+    ? (dailyPts(i) ? '🟦' : '🟥')
+    : ({ secret: '🟪', full: '🟩', last: '🟨', nearfull: '🟨', first: '🟨', close: '🟨', miss: '🟥' })[dailyResult(i)]);
   const rows = []; for (let i = 0; i < cells.length; i += 5) rows.push(cells.slice(i, i + 5).join(''));
   return rows;
 }
@@ -962,6 +1045,7 @@ function finishDaily(){
   const M = DAILY_MODES[mode];
   const max = photos.length * M.points;
   const score = dailyScore();
+  const hints = dailyHints();
   if (!st.done) {
     st.done = true;
     const s = (() => { try { return JSON.parse(localStorage.getItem('gwStreak') || '{}'); } catch { return {}; } })();
@@ -971,19 +1055,19 @@ function finishDaily(){
     saveDailyState();
   }
   if (!st.posted) {
-    setDoc(doc(dailyScoresRef(date, mode), playerId), { name: playerName, pick: playerPick, score, of: max, grid: dailyGrid().join(''), at: serverTimestamp() })
+    setDoc(doc(dailyScoresRef(date, mode), playerId), { name: playerName, pick: playerPick, score, of: max, hints, grid: dailyGrid().join(''), at: serverTimestamp() })
       .then(() => { st.posted = true; saveDailyState(); })
       .catch(() => { $('dailyBoardMsg').textContent = "Your score didn't save to the group list. It's still on this phone."; });
   }
   if (mode === 'hard' && playerPick && playerPick !== GUEST && !st.allTime) {
-    recordAllTime(playerPick, playerName, date, score, max)
+    recordAllTime(playerPick, playerName, date, score, max, hints)
       .then(() => { st.allTime = true; saveDailyState(); })
       .catch(() => {});
   }
-  $('dailyTitle').textContent = `Daily Challenge #${dayNumber(date)}${M.label}`;
+  $('dailyTitle').textContent = `Daily Challenge #${dayNumber(date)}${M.label}${hints ? ' · 💡 Seeley mode' : ''}`;
   $('dailyScore').textContent = `${score}/${max}`;
   $('dailyGrid').innerHTML = dailyGrid().join('<br>');
-  $('dailyStreak').textContent = st.streak > 1 ? `🔥 ${st.streak} days in a row` : '';
+  $('dailyStreak').textContent = [hints ? `💡 ${hints} ${hints === 1 ? 'hint' : 'hints'}` : '', st.streak > 1 ? `🔥 ${st.streak} days in a row` : ''].filter(Boolean).join(' · ');
   $('shareMsg').textContent = '';
   $('dailyBoardMsg').textContent = '';
   $('dailyBoardTitle').textContent = (mode === 'hard' && DAILY_EASY_ON) ? "Today's Hard scores" : "Today's scores";
@@ -992,7 +1076,7 @@ function finishDaily(){
     const list = []; qs.forEach(d => list.push({ id: d.id, ...d.data() }));
     list.sort((a, b) => (b.score || 0) - (a.score || 0) || tsMs(a.at) - tsMs(b.at));
     $('dailyBoard').innerHTML = list.length
-      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(boardName(p))}<span class="mini">${escapeHtml(p.grid || '')}</span></span><strong>${p.score || 0}/${p.of || max}</strong></li>`).join('')
+      ? list.map(p => `<li class="${p.id === playerId ? 'me' : ''}"><span>${escapeHtml(boardName(p))}<span class="mini">${escapeHtml(p.grid || '')}${p.hints > 0 ? ` 💡${Number(p.hints)}` : ''}</span></span><strong>${p.score || 0}/${p.of || max}</strong></li>`).join('')
       : '<li>No scores yet today.</li>';
   }, () => { $('dailyBoardMsg').textContent = "Couldn't load today's scores."; });
   setUrl(M.url);
@@ -1000,7 +1084,9 @@ function finishDaily(){
 }
 function dailyShareText(){
   const M = DAILY_MODES[daily.mode];
-  const lines = [`WeHa Guess Who #${dayNumber(daily.date)}${M.label}: ${dailyScore()}/${daily.photos.length * M.points}`, ...dailyGrid()];
+  const hints = dailyHints();
+  const lines = [`WeHa Guess Who #${dayNumber(daily.date)}${M.label}${hints ? ' (Seeley mode)' : ''}: ${dailyScore()}/${daily.photos.length * M.points}`, ...dailyGrid()];
+  if (hints) lines.push(`💡 ${hints} ${hints === 1 ? 'hint' : 'hints'}`);
   if (daily.st.streak > 1) lines.push(`🔥 ${daily.st.streak} days in a row`);
   return lines.join('\n');
 }
@@ -1013,18 +1099,20 @@ $('dailyHomeBtn').addEventListener('click', () => { if (unsubBoard) { unsubBoard
 /* =====================================================================
    ALL-TIME SCORES (Hard Daily Challenge only, guests not counted)
    One saved record per named player (league players and FRIENDS) at rooms/alltime-hard/scores/{id},
-   holding each day's score: days: { 'YYYY-MM-DD': { s: score, of: max } }.
+   holding each day's score: days: { 'YYYY-MM-DD': { s: score, of: max, h: hints used (Seeley mode, left out when 0) } }.
    The first score saved for a day counts, so playing again on a second
    phone doesn't change it.
    ===================================================================== */
 const allTimeRef = id => doc(db, 'rooms', 'alltime-hard', 'scores', id);
-function recordAllTime(id, name, date, s, of){
+function recordAllTime(id, name, date, s, of, h){
   if (!id || id === GUEST || !(of > 0)) return Promise.resolve();
   return runTransaction(db, async tx => {
     const snap = await tx.get(allTimeRef(id));
     const days = (snap.exists() && snap.data().days) || {};
     if (days[date]) return;
-    tx.set(allTimeRef(id), { name, days: { ...days, [date]: { s: Number(s) || 0, of: Number(of) } }, at: serverTimestamp() });
+    const day = { s: Number(s) || 0, of: Number(of) };
+    if (Number(h) > 0) day.h = Number(h);
+    tx.set(allTimeRef(id), { name, days: { ...days, [date]: day }, at: serverTimestamp() });
   });
 }
 // When a phone picks a name (not Guest), count the Hard daily scores it already saved
@@ -1038,7 +1126,7 @@ async function carryOverScores(id, name){
       if (!snap.exists()) continue;
       const v = snap.data();
       if (v.pick && v.pick !== id) continue;   // already counted for someone else
-      await recordAllTime(id, name, d, v.score, v.of);
+      await recordAllTime(id, name, d, v.score, v.of, v.hints);
       if (!v.pick) await updateDoc(snap.ref, { pick: id, name }).catch(() => {});
     }
     localStorage.setItem('gwCarried', id);
@@ -1055,7 +1143,8 @@ function allTimeRows(records){
     const days = Object.values(r.days || {}).filter(v => v && v.of > 0);
     const s = days.reduce((a, v) => a + (Number(v.s) || 0), 0);
     const of = days.reduce((a, v) => a + Number(v.of), 0);
-    return { id: r.id, name: rosterNick(r.id) || r.name || 'Player', played: days.length, s, of, pct: of ? Math.round(s / of * 100) : 0 };
+    const hints = days.reduce((a, v) => a + (Number(v.h) || 0), 0);
+    return { id: r.id, name: rosterNick(r.id) || r.name || 'Player', played: days.length, s, of, hints, pct: of ? Math.round(s / of * 100) : 0 };
   }).filter(r => r.played > 0)
     .sort((a, b) => b.pct - a.pct || b.played - a.played || a.name.localeCompare(b.name));
 }
@@ -1076,7 +1165,7 @@ async function showAllTime(from){
     const rows = allTimeRows(recs);
     const ranked = rows.filter(r => r.played >= ALLTIME_MIN_DAYS);
     const unranked = rows.filter(r => r.played < ALLTIME_MIN_DAYS);
-    const rowHtml = (r, n) => `<li class="${r.id === playerPick ? 'me' : ''}"><span>${n ? n + '. ' : ''}${escapeHtml(r.name)}<span class="sub">${r.played} ${r.played === 1 ? 'day' : 'days'} played</span></span><strong class="score">${r.s}/${r.of} · ${r.pct}%</strong></li>`;
+    const rowHtml = (r, n) => `<li class="${r.id === playerPick ? 'me' : ''}"><span>${n ? n + '. ' : ''}${escapeHtml(r.name)}<span class="sub">${r.played} ${r.played === 1 ? 'day' : 'days'} played${r.hints ? ` · 💡 ${r.hints} ${r.hints === 1 ? 'hint' : 'hints'}` : ''}</span></span><strong class="score">${r.s}/${r.of} · ${r.pct}%</strong></li>`;
     $('allTimeBoard').innerHTML = ranked.length
       ? ranked.map((r, i) => rowHtml(r, i + 1)).join('')
       : rows.length

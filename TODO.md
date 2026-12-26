@@ -2,7 +2,7 @@
 
 Work through these in order. Check off items as they're completed.
 
-_Last checked against the code: 2026-12-24._
+_Last checked against the code: 2026-12-26._
 
 The prioritized plan from the Dec 23 site review (fixes, league features from the sheet, design) is in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
@@ -74,6 +74,16 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       Google, Google Images included. play.html is left out of robots.txt on
       purpose so Google can read its noindex. Homepage title and description
       reworded, and games.html no longer says "yearbook" (Dec 24)
+
+- [x] Guess Who Daily Challenge: Seeley mode. A button on the start screen
+      turns it on (saved per phone). Then each photo has a hint button that
+      shows the first or last name (picked at random, same for everyone that
+      day, one per photo, typed mode only). A hinted photo only scores the part
+      of the name you didn't see: up to 2 if shown the first name, up to 1 if
+      shown the last name, and no double points for a secret nickname. Hinted
+      photos are 🟦 in the grid; the share text and score lists show the hint
+      count. Change HINT_PTS in play.html to change the points (Dec 26).
+      Not checked in a browser or on a phone yet
 
 - [x] Google Search Console set up under Matt's Google account and verified
       with a tag in index.html (keep that tag, or verification is lost).
